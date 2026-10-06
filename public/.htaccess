@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # El dominio es un enlace a public/: sin esto Apache entra en un bucle de redirecciones internas.
+    RewriteBase /
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
