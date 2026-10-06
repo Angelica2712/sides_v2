@@ -17,6 +17,11 @@ buscar_legacy() {
         -not -path '*/node_modules/*' -not -path '*/vendor/*' -not -path '*.legacy-*' 2>/dev/null |
     while IFS= read -r api; do
         carpeta="$(dirname "$(dirname "$(dirname "$api")")")"
+        # SEPED v2 y su legacy viven en la misma cuenta y tambien tienen aplication/ y un
+        # get_pedido en su API: no son el SIDES viejo.
+        case "$carpeta" in
+            "${SEPED_DIR:-/sin-seped}"|"${SEPED_DIR:-/sin-seped}"[_.-]*) continue ;;
+        esac
         if grep -q 'get_pedido' "$api" && [ -f "$carpeta/index.php" ]; then
             printf '%s\n' "$carpeta"
         fi
@@ -309,6 +314,15 @@ publicar_en() {
         log_warn "No se pudo enlazar $destino/storage: los logos de la drogueria no se veran hasta crearlo a mano."
 }
 
+# publicar_en_subcarpeta -- para cuando el servidor web sirve <carpeta>/public: la carpeta del
+# dominio pasa a ser un directorio real que solo contiene el enlace public -> public/ de SIDES v2.
+publicar_en_subcarpeta() {
+    [ -L "$LEGACY_DIR" ] || return 1
+    rm "$LEGACY_DIR" || return 1
+    mkdir "$LEGACY_DIR" && ln -s "$INSTALL_DIR/public" "$LEGACY_DIR/public" || return 1
+    printf 'SUBCARPETA=1\n' >> "$ARCHIVO_ESTADO"
+}
+
 # lineas_cron_legacy <archivo_crontab> -- lineas activas del cron que son del SIDES viejo:
 # las que nombran su carpeta o llaman a su direccion.
 lineas_cron_legacy() {
@@ -426,21 +440,48 @@ verificar_sitio() {
     fi
 
     local codigo fallo=0
-    codigo="$(curl -sS -L -o /dev/null -m 30 -w '%{http_code}' "$APP_URL/up" 2>/dev/null || echo 000)"
-    if [ "$codigo" = "200" ]; then
-        log_ok "$APP_URL/up responde 200."
-    else
-        log_error "$APP_URL/up responde $codigo (se esperaba 200)."
-        fallo=1
+    comprobar_sitio() {
+        fallo=0
+        codigo="$(curl -sS -L -o /dev/null -m 30 -w '%{http_code}' "$APP_URL/up" 2>/dev/null || echo 000)"
+        if [ "$codigo" = "200" ]; then
+            log_ok "$APP_URL/up responde 200."
+        else
+            log_error "$APP_URL/up responde $codigo (se esperaba 200)."
+            fallo=1
+        fi
+
+        # Consulta de solo lectura con un estado que no existe: debe contestar 200 con JSON, como el viejo.
+        codigo="$(curl -sS -L -o /dev/null -m 30 -w '%{http_code}' "$APP_URL/api/get_pedido?codisb=$SIDES_CODISB&estado=__PRUEBA__" 2>/dev/null || echo 000)"
+        if [ "$codigo" = "200" ]; then
+            log_ok "La API del SIAD ($APP_URL/api/get_pedido) responde 200."
+        else
+            log_error "La API del SIAD responde $codigo (se esperaba 200)."
+            fallo=1
+        fi
+    }
+    comprobar_sitio
+
+    # En SPanel/Apache el vhost suele servir <carpeta>/public y no <carpeta>: con el enlace en la
+    # raiz, Apache da 500 (bucle de redirecciones). Se prueba con la subcarpeta antes de rendirse.
+    if [ "$fallo" = "1" ] && [ "$METODO_PUBLICAR" = "enlace" ] && [ -L "$LEGACY_DIR" ]; then
+        log_warn "Puede que el servidor web sirva $LEGACY_DIR/public y no $LEGACY_DIR."
+        if confirm "Probar publicando SIDES v2 en $LEGACY_DIR/public"; then
+            if publicar_en_subcarpeta; then
+                sleep 2
+                comprobar_sitio
+            else
+                log_error "No se pudo cambiar la publicacion."
+            fi
+        fi
     fi
 
-    # Consulta de solo lectura con un estado que no existe: debe contestar 200 con JSON, como el viejo.
-    codigo="$(curl -sS -L -o /dev/null -m 30 -w '%{http_code}' "$APP_URL/api/get_pedido?codisb=$SIDES_CODISB&estado=__PRUEBA__" 2>/dev/null || echo 000)"
-    if [ "$codigo" = "200" ]; then
-        log_ok "La API del SIAD ($APP_URL/api/get_pedido) responde 200."
-    else
-        log_error "La API del SIAD responde $codigo (se esperaba 200)."
-        fallo=1
+    if [ "$fallo" = "1" ]; then
+        log_warn "Si /up sigue en 500, revisa dos cosas (necesitan root o el panel):"
+        log_warn "  1) La version de PHP del dominio: SIDES v2 pide 8.4.1 o mas y SPanel suele traer 8.3 por defecto."
+        log_warn "     Se cambia en el selector de PHP del panel o, como root, con un include del vhost:"
+        log_warn "     /etc/httpd/conf.d/userdata/<cuenta>/<dominio>/php84.conf con"
+        log_warn "     <Directory \"<carpeta del dominio>/public\"><FilesMatch \\.php\$>SetHandler proxy:fcgi://<cuenta>-php84</FilesMatch></Directory>"
+        log_warn "  2) El DocumentRoot real del dominio: grep DocumentRoot /etc/httpd/vhosts/<dominio>.conf"
     fi
 
     if [ "$fallo" = "1" ] && [ -f "$ARCHIVO_ESTADO" ]; then
@@ -466,6 +507,8 @@ revertir_reemplazo() {
 
     if [ -L "$LEGACY_DIR" ]; then
         hacer "Quitar el enlace $LEGACY_DIR" rm "$LEGACY_DIR"
+    elif [ "${SUBCARPETA:-0}" = "1" ] && [ -L "$LEGACY_DIR/public" ]; then
+        hacer "Quitar $LEGACY_DIR (solo tiene el enlace public)" rm -rf "$LEGACY_DIR"
     elif [ -f "$LEGACY_DIR/.sides_v2_puente" ]; then
         hacer "Quitar la copia de SIDES v2 en $LEGACY_DIR" rm -rf "$LEGACY_DIR"
     elif [ -e "$LEGACY_DIR" ]; then

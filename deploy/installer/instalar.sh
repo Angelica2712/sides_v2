@@ -45,7 +45,13 @@ if [ -z "${PHP_BIN:-}" ]; then
     if [ -x /usr/bin/php84 ]; then PHP_BIN=/usr/bin/php84; else PHP_BIN=php; fi
 fi
 export PHP_BIN
-COMPOSER_BIN="${COMPOSER_BIN:-composer}"
+# composer suele ser un phar con "#!/usr/bin/env php": corre con el php del PATH (en SPanel, 8.1),
+# no con PHP_BIN, y falla por la version. Se llama con PHP_BIN explicito.
+if [ -z "${COMPOSER_BIN:-}" ]; then
+    COMPOSER_BIN=composer
+    ruta_composer="$(command -v composer 2>/dev/null || true)"
+    [ -n "$ruta_composer" ] && COMPOSER_BIN="$PHP_BIN $ruta_composer"
+fi
 
 require_bin "$PHP_BIN" "Indica el binario con --php-bin=/ruta/a/php."
 if ! "$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);'; then
