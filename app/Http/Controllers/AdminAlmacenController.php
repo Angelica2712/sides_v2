@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Sides\SidesCfg;
 use App\Services\Almacen\AcomodoAlmacen;
+use App\Services\Almacen\PlanoAlmacen;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -32,6 +34,28 @@ class AdminAlmacenController extends Controller
                 'restablecer' => route('admin.almacen.restablecer', $codisb),
             ],
         ]);
+    }
+
+    /** El Almacén 3D de la droguería, solo para mirar: no se mueven productos desde acá. */
+    public function ver(string $codisb, PlanoAlmacen $plano): View
+    {
+        $drogueria = SidesCfg::query()->findOrFail($codisb);
+
+        return view('almacen.index', [
+            'plano' => $plano->de($codisb),
+            'administracion' => [
+                'titulo' => 'Almacén 3D de '.($drogueria->nombre ?: $drogueria->codisb),
+                'volver' => [route('admin.index'), 'Volver a droguerías'],
+                'buscar' => route('admin.almacen.buscar', $codisb),
+            ],
+        ]);
+    }
+
+    public function buscar(Request $request, string $codisb): JsonResponse
+    {
+        SidesCfg::query()->findOrFail($codisb);
+
+        return AlmacenController::buscarEn($request, $codisb);
     }
 
     public function update(Request $request, string $codisb): RedirectResponse

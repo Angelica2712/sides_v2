@@ -1,11 +1,13 @@
 @php
     $usuario = auth()->user();
-    $puedeUbicar = \App\Support\MenuSides::puede($usuario, $usuario->cfg, 'ubicaciones');
+    // Desde Administración (FULLTECH360 o quien administra la droguería) es solo para mirar.
+    $administracion ??= null;
+    $puedeUbicar = ! $administracion && \App\Support\MenuSides::puede($usuario, $usuario->cfg, 'ubicaciones');
     $formatoUbicacion = $plano['config']['formato'];
     $datos = [
         'plano' => $plano,
         'urls' => array_filter([
-            'buscar' => route('almacen.buscar'),
+            'buscar' => $administracion['buscar'] ?? route('almacen.buscar'),
             // Con permiso de ubicaciones el producto se arrastra a otro hueco y se guarda.
             'guardar' => $puedeUbicar ? route('almacen.ubicaciones.guardar') : null,
         ]),
@@ -14,13 +16,17 @@
     $anaqueles = collect($plano['zonas'])->flatMap(fn ($zona) => $zona['pasillos'])->sum(fn ($pasillo) => count($pasillo['anaqueles']));
 @endphp
 
-<x-layouts.app titulo="Almacén 3D">
+<x-layouts.app :titulo="$administracion['titulo'] ?? 'Almacén 3D'">
     <div class="mx-auto max-w-6xl space-y-4" x-data="almacenVista(@js($datos))">
-        @include('almacen.partials.pestanas', ['activa' => 'almacen.index'])
+        @if ($administracion)
+            <a href="{{ $administracion['volver'][0] }}" class="text-sm font-semibold text-primary-ink hover:underline">← {{ $administracion['volver'][1] }}</a>
+        @else
+            @include('almacen.partials.pestanas', ['activa' => 'almacen.index'])
+        @endif
 
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h2 class="text-xl font-extrabold text-slate-900">Almacén 3D</h2>
+                <h2 class="text-xl font-extrabold text-slate-900">{{ $administracion['titulo'] ?? 'Almacén 3D' }}</h2>
                 <p class="text-sm text-slate-500">
                     @if ($plano['zonas'])
                         {{ $numero(count($plano['zonas'])) }} {{ count($plano['zonas']) === 1 ? 'zona' : 'zonas' }} · {{ $numero($anaqueles) }} anaqueles ·

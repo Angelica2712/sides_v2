@@ -146,6 +146,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'edit')->name('edit');
             Route::put('/', 'update')->name('update');
             Route::delete('/', 'restablecer')->name('restablecer');
+            Route::get('3d', 'ver')->name('ver');
+            Route::get('3d/buscar', 'buscar')->name('buscar');
         });
 
     Route::prefix('batch-picking')->name('batch.')->middleware('permiso:batch')

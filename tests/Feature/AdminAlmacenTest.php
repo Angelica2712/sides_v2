@@ -55,6 +55,30 @@ class AdminAlmacenTest extends TestCase
             ->assertSee('zonas[PK]', false);
     }
 
+    public function test_el_administrador_ve_el_almacen_3d_de_cada_drogueria(): void
+    {
+        $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee(route('admin.almacen.ver', 'DROMARKO'));
+
+        $this->get('/admin/droguerias/DROMARKO/almacen/3d')
+            ->assertOk()
+            ->assertSee('Almacén 3D de Dromarko')
+            ->assertDontSee(route('almacen.ubicaciones.guardar'), false);
+
+        $this->getJson('/admin/droguerias/DROMARKO/almacen/3d/buscar?q=ACETA')
+            ->assertOk()
+            ->assertJsonPath('productos.0.codprod', 'A1')
+            ->assertJsonPath('productos.0.ubicacion', 'QX-01-02-B-03');
+    }
+
+    public function test_quien_administra_su_drogueria_no_ve_el_almacen_3d_de_otra(): void
+    {
+        $encargado = $this->crearUsuario(['name' => 'Encargado', 'email' => 'encargado@example.com', 'codisb' => 'SIDES', 'activarAdmin' => 1]);
+
+        $this->actingAs($encargado)->get('/admin/droguerias/DROMARKO/almacen/3d')->assertNotFound();
+        $this->getJson('/admin/droguerias/DROMARKO/almacen/3d/buscar?q=ACETA')->assertNotFound();
+        $this->get('/admin/droguerias/SIDES/almacen/3d')->assertOk();
+    }
+
     public function test_guarda_el_acomodo_de_la_drogueria(): void
     {
         $this->guardar()->assertRedirect('/admin/droguerias/DROMARKO/almacen')->assertSessionHas('mensaje');

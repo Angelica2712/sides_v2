@@ -36,14 +36,20 @@ class AlmacenController extends Controller
     /** Productos del catálogo por código, barra o descripción, con su ubicación. */
     public function buscar(Request $request): JsonResponse
     {
+        return self::buscarEn($request, $request->user()->codisb);
+    }
+
+    /** La búsqueda en el catálogo de una droguería; también la usa Administración (AdminAlmacenController). */
+    public static function buscarEn(Request $request, string $codisb): JsonResponse
+    {
         $buscar = trim((string) $request->query('q', ''));
         if (mb_strlen($buscar) < 2) {
             return response()->json(['productos' => []]);
         }
 
-        $formato = ConfigAlmacen::formatoDe($request->user()->codisb);
+        $formato = ConfigAlmacen::formatoDe($codisb);
         $productos = UbicacionesRegistradas::unir(DB::table('producto'), 'producto')
-            ->where('producto.codisb', $request->user()->codisb)
+            ->where('producto.codisb', $codisb)
             ->where(function ($filtro) use ($buscar) {
                 $filtro->where('producto.codprod', $buscar)
                     ->orWhereIn('producto.barra', CodigoBarra::variantes($buscar))
