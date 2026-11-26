@@ -196,6 +196,9 @@ class MonitorController extends Controller
             ->where('codisb', $codisb)
             ->whereIn('estado', [...self::ESTADOS, 'POR-APROBAR'])
             ->whereNotIn('id', $retenidos)
+            // Los pedidos apartados a «Validando» en SEPED (función validando_pedidos, columna pedido.validando) no cuentan en
+            // "Alcabala": como en el legacy de IKO, mientras se confirman con el cliente no están en la cola.
+            ->when(\Illuminate\Support\Facades\Schema::hasColumn('pedido', 'validando'), fn ($q) => $q->where('validando', 0))
             ->selectRaw('estado, COUNT(*) as total')
             ->groupBy('estado')
             ->pluck('total', 'estado');
