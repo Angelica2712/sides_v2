@@ -12,6 +12,7 @@ use App\Services\Etiquetas\EtiquetasService;
 use App\Services\Packing\PackingException;
 use App\Services\Packing\PackingService;
 use App\Services\Packing\RetencionService;
+use App\Services\Rutas\SalidasRutaService;
 use App\Support\MenuSides;
 use App\Support\Monitor\NotificarMonitor;
 use App\Support\PartesPedido;
@@ -28,24 +29,28 @@ class PackingController extends Controller
         private readonly EtiquetasService $etiquetas,
         private readonly RetencionService $retencion,
         private readonly AsignacionLotes $lotes,
+        private readonly SalidasRutaService $salidas,
     ) {
     }
 
     public function index(Request $request): View
     {
+        $codisb = $request->user()->codisb;
         $buscar = trim((string) $request->query('buscar', ''));
+        $salidaFiltro = SalidasRutaService::filtroValido($request->query('salida'));
 
         $pedidos = Pedido::query()
             ->leftJoin('sides_pedido_operacion as op', 'op.id_pedido', '=', 'pedido.id')
-            ->where('pedido.codisb', $request->user()->codisb)
+            ->where('pedido.codisb', $codisb)
             ->where('pedido.estado', 'PACKING')
-            ->whereNotIn('pedido.id', $this->retencion->retenidos($request->user()->codisb))
+            ->whereNotIn('pedido.id', $this->retencion->retenidos($codisb))
             ->when($buscar !== '', function ($consulta) use ($buscar) {
                 $consulta->where(function ($filtro) use ($buscar) {
                     $filtro->where('pedido.id', 'like', "%{$buscar}%")
                         ->orWhere('op.recipiente', $buscar)
                         ->orWhere('pedido.codcli', 'like', "%{$buscar}%")
                         ->orWhere('pedido.nomcli', 'like', "%{$buscar}%")
+                        ->orWhere('pedido.ruta', 'like', "%{$buscar}%")
                         ->orWhere('pedido.idori', $buscar);
                 });
             })
@@ -55,9 +60,18 @@ class PackingController extends Controller
                 'pedido.numren', 'pedido.numund', 'pedido.idori', 'op.recipiente', 'op.despachador', 'op.embalador',
             ]);
 
+        $tieneSalidas = $this->salidas->tieneProgramacion($codisb);
+        $contadoresSalida = $this->salidas->contadores($pedidos, fn ($p) => $p->ruta, $codisb);
+        $pedidos = $this->salidas->ordenar($pedidos, fn ($p) => $p->ruta, $codisb);
+        $pedidos = $this->salidas->filtrar($pedidos, fn ($p) => $p->ruta, $codisb, $salidaFiltro);
+
         return view('packing.index', [
             'pedidos' => $pedidos,
-            'partes' => PartesPedido::deLista($request->user()->codisb, $pedidos),
+            'partes' => PartesPedido::deLista($codisb, $pedidos),
+            'salidas' => $this->salidas->mapaParaLista($codisb, $pedidos, fn ($p) => (int) $p->id, fn ($p) => $p->ruta),
+            'tieneSalidas' => $tieneSalidas,
+            'salidaFiltro' => $salidaFiltro,
+            'contadoresSalida' => $contadoresSalida,
             'buscar' => $buscar,
         ]);
     }

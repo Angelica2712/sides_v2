@@ -12,24 +12,35 @@
             <div>
                 <h2 class="text-xl font-extrabold text-slate-900">Pedidos para packing</h2>
                 <p class="text-sm text-slate-500">
-                    {{ $pedidos->count() }} {{ $pedidos->count() === 1 ? 'pedido' : 'pedidos' }} con picking terminado, del más antiguo al más nuevo
+                    {{ $pedidos->count() }} {{ $pedidos->count() === 1 ? 'pedido' : 'pedidos' }} con picking terminado,
+                    {{ $tieneSalidas ? 'ordenados por prioridad de salida (hoy → mañana → resto)' : 'del más antiguo al más nuevo' }}
                 </p>
             </div>
 
-            <form method="GET" action="{{ route('packing.index') }}" class="flex w-full gap-2 sm:w-auto" role="search">
+            <form method="GET" action="{{ route('packing.index') }}" class="flex w-full flex-wrap gap-2 sm:w-auto" role="search">
+                @if ($salidaFiltro)
+                    <input type="hidden" name="salida" value="{{ $salidaFiltro }}">
+                @endif
                 <label for="buscar" class="sr-only">Buscar pedido</label>
-                <input id="buscar" name="buscar" type="search" value="{{ $buscar }}" placeholder="Pedido, recipiente o cliente"
-                       class="w-full rounded-xl border-slate-300 bg-white px-3.5 py-2 text-sm shadow-sm focus:border-primary focus:ring-primary sm:w-72">
+                <input id="buscar" name="buscar" type="search" value="{{ $buscar }}" placeholder="Pedido, recipiente, cliente o ruta"
+                       class="w-full rounded-xl border-slate-300 bg-white px-3.5 py-2 text-sm shadow-sm focus:border-primary focus:ring-primary sm:w-64">
                 <button type="submit" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">Buscar</button>
                 @if ($buscar !== '')
-                    <a href="{{ route('packing.index') }}" class="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800">Limpiar</a>
+                    <a href="{{ route('packing.index', array_filter(['salida' => $salidaFiltro])) }}" class="rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800">Limpiar</a>
+                @endif
+                @if (\App\Support\MenuSides::puede(auth()->user(), auth()->user()->cfg, 'configuracion'))
+                    <a href="{{ route('salidas.index', ['volver' => 'packing']) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">Salidas por ruta</a>
                 @endif
             </form>
         </div>
 
+        @if ($tieneSalidas)
+            <x-filtro-salida :ruta="route('packing.index')" :activo="$salidaFiltro" :contadores="$contadoresSalida" :parametros="['buscar' => $buscar]" />
+        @endif
+
         @if ($pedidos->isEmpty())
             <section class="rounded-2xl bg-white p-12 text-center shadow-sm ring-1 ring-slate-200">
-                <h3 class="text-lg font-bold text-slate-900">{{ $buscar !== '' ? 'No hay pedidos que coincidan con la búsqueda' : 'No hay pedidos para packing' }}</h3>
+                <h3 class="text-lg font-bold text-slate-900">{{ $buscar !== '' || $salidaFiltro ? 'No hay pedidos que coincidan con el filtro' : 'No hay pedidos para packing' }}</h3>
                 <p class="mt-1 text-sm text-slate-500">Cuando un operario termine un picking, el pedido aparecerá aquí.</p>
             </section>
         @else
@@ -44,6 +55,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-2xl font-black text-slate-900 tabular-nums">#{{ $pedido->id }}</span>
                                 <x-parte-pedido :parte="$partes[$pedido->id] ?? null" />
+                                <x-salida-ruta :salida="$salidas[$pedido->id] ?? null" />
                                 @if ($pedido->recipiente)
                                     <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Recipiente {{ $pedido->recipiente }}</span>
                                 @endif

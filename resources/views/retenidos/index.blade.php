@@ -6,12 +6,23 @@
 
 <x-layouts.app titulo="Alcabala de packing">
     <div class="mx-auto max-w-5xl space-y-4">
-        <div>
-            <h2 class="text-xl font-extrabold text-slate-900">Alcabala de packing</h2>
-            <p class="text-sm text-slate-500">
-                Pedidos que ya terminaron el packing y esperan a otro del mismo cliente. Para anexar, termina el packing del pedido nuevo con «Anexar a los retenidos».
-            </p>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Alcabala de packing</h2>
+                <p class="text-sm text-slate-500">
+                    Pedidos que ya terminaron el packing y esperan a otro del mismo cliente. Para anexar, termina el packing del pedido nuevo con «Anexar a los retenidos».
+                </p>
+            </div>
+            @if (\App\Support\MenuSides::puede(auth()->user(), auth()->user()->cfg, 'configuracion'))
+                <a href="{{ route('salidas.index', ['volver' => 'retenidos']) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+                    Salidas por ruta
+                </a>
+            @endif
         </div>
+
+        @if ($tieneSalidas)
+            <x-filtro-salida :ruta="route('retenidos.index')" :activo="$salidaFiltro" :contadores="$contadoresSalida" />
+        @endif
 
         @forelse ($retenciones as $retencion)
             <form method="POST" action="{{ route('retenidos.liberar', $retencion->id) }}" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5"
@@ -19,8 +30,13 @@
                 @csrf
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
-                        <h3 class="text-lg font-extrabold text-slate-900 [overflow-wrap:anywhere]">{{ $retencion->nomcli }}</h3>
-                        <p class="text-sm text-slate-500">{{ $retencion->codcli }} · retenido desde {{ $fecha($retencion->fecha) }}</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-lg font-extrabold text-slate-900 [overflow-wrap:anywhere]">{{ $retencion->nomcli }}</h3>
+                            <x-salida-ruta :salida="$retencion->salida ?? null" />
+                        </div>
+                        <p class="text-sm text-slate-500">
+                            {{ $retencion->codcli }}@if ($retencion->ruta_principal) · {{ $retencion->ruta_principal }}@endif · retenido desde {{ $fecha($retencion->fecha) }}
+                        </p>
                     </div>
                     <button type="submit" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">
                         {{ $retencion->pedidos->count() === 1 ? 'Enviar a facturar' : 'Unir y enviar a facturar' }}
@@ -52,7 +68,12 @@
                             @foreach ($retencion->pedidos as $pedido)
                                 <tr>
                                     <td class="py-2 pr-3 font-bold tabular-nums">#{{ $pedido->id }}</td>
-                                    <td class="py-2 pr-3">{{ $pedido->ruta ?: '—' }}</td>
+                                    <td class="py-2 pr-3">
+                                        <span class="inline-flex flex-wrap items-center gap-1.5">
+                                            {{ $pedido->ruta ?: '—' }}
+                                            <x-salida-ruta :salida="$pedido->salida ?? null" compacto />
+                                        </span>
+                                    </td>
                                     <td class="py-2 pr-3 tabular-nums">{{ $pedido->numren }}</td>
                                     <td class="py-2 pr-3 tabular-nums">{{ $pedido->numund }}</td>
                                     <td class="py-2 pr-3">{{ $pedido->embalador ?: '—' }}</td>
@@ -101,8 +122,8 @@
             </form>
         @empty
             <div class="rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-                <p class="font-semibold text-slate-700">No hay pedidos retenidos.</p>
-                <p class="mt-1 text-sm text-slate-500">Se retienen desde Packing, al terminar un pedido.</p>
+                <p class="font-semibold text-slate-700">{{ $salidaFiltro ? 'No hay pedidos retenidos para ese día de salida.' : 'No hay pedidos retenidos.' }}</p>
+                <p class="mt-1 text-sm text-slate-500">{{ $salidaFiltro ? 'Cambia de pestaña para ver los demás retenidos.' : 'Se retienen desde Packing, al terminar un pedido.' }}</p>
             </div>
         @endforelse
     </div>

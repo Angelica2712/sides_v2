@@ -8,12 +8,23 @@
 <x-layouts.app titulo="Batch Picking">
     <div class="mx-auto max-w-6xl space-y-5" x-data="{ seleccion: [], todos: @js($idsEnEspera) }">
 
-        <div>
-            <h2 class="text-xl font-extrabold text-slate-900">Batch Picking</h2>
-            <p class="text-sm text-slate-500">
-                Agrupa pedidos en un lote para recogerlos en un solo recorrido del almacén. Puedes agrupar los pedidos recibidos que nadie tomó todavía y los que llegaron en espera.
-            </p>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Batch Picking</h2>
+                <p class="text-sm text-slate-500">
+                    Agrupa pedidos en un lote para recogerlos en un solo recorrido del almacén. Puedes agrupar los pedidos recibidos que nadie tomó todavía y los que llegaron en espera.
+                </p>
+            </div>
+            @if (\App\Support\MenuSides::puede(auth()->user(), auth()->user()->cfg, 'configuracion'))
+                <a href="{{ route('salidas.index', ['volver' => 'batch']) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">
+                    Salidas por ruta
+                </a>
+            @endif
         </div>
+
+        @if ($tieneSalidas)
+            <x-filtro-salida :ruta="route('batch.index')" :activo="$salidaFiltro" :contadores="$contadoresSalida" />
+        @endif
 
         {{-- Lotes en curso --}}
         @if ($lotes->isNotEmpty())
@@ -82,6 +93,7 @@
                                     <span class="flex flex-wrap items-center gap-2">
                                         <span class="text-lg font-black text-slate-900 tabular-nums">#{{ $pedido->id }}</span>
                                         <x-parte-pedido :parte="$partes[$pedido->id] ?? null" />
+                                        <x-salida-ruta :salida="$salidas[$pedido->id] ?? null" />
                                         <span class="rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 {{ $pedido->estado === 'ALCABALA' ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-slate-100 text-slate-600 ring-slate-200' }}">
                                             {{ $pedido->estado === 'ALCABALA' ? 'En espera' : 'Recibido' }}
                                         </span>

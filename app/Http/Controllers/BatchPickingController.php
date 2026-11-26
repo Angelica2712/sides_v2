@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\BatchPicking\BatchPickingException;
 use App\Services\BatchPicking\BatchPickingService;
 use App\Services\Picking\CestasService;
+use App\Services\Rutas\SalidasRutaService;
 use App\Support\Monitor\NotificarMonitor;
 use App\Support\PartesPedido;
 use Illuminate\Http\JsonResponse;
@@ -14,18 +15,30 @@ use Illuminate\View\View;
 
 class BatchPickingController extends Controller
 {
-    public function __construct(private readonly BatchPickingService $batch)
-    {
+    public function __construct(
+        private readonly BatchPickingService $batch,
+        private readonly SalidasRutaService $salidas,
+    ) {
     }
 
     public function index(Request $request): View
     {
         $usuario = $request->user();
+        $salidaFiltro = SalidasRutaService::filtroValido($request->query('salida'));
         $pedidos = $this->batch->pedidosDisponibles($usuario->codisb);
+
+        $tieneSalidas = $this->salidas->tieneProgramacion($usuario->codisb);
+        $contadoresSalida = $this->salidas->contadores($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
+        $pedidos = $this->salidas->ordenar($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
+        $pedidos = $this->salidas->filtrar($pedidos, fn ($p) => $p->ruta, $usuario->codisb, $salidaFiltro);
 
         return view('batch.index', [
             'pedidos' => $pedidos,
             'partes' => PartesPedido::deLista($usuario->codisb, $pedidos),
+            'salidas' => $this->salidas->mapaParaLista($usuario->codisb, $pedidos, fn ($p) => (int) $p->id, fn ($p) => $p->ruta),
+            'tieneSalidas' => $tieneSalidas,
+            'salidaFiltro' => $salidaFiltro,
+            'contadoresSalida' => $contadoresSalida,
             'renglones' => $this->batch->renglonesDe($pedidos->pluck('id')->all()),
             'lotes' => $this->batch->lotesEnCurso($usuario->codisb),
             'puedeLiberar' => (bool) $usuario->activarLiberarAlcabala,

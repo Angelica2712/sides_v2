@@ -70,7 +70,7 @@ $numero = fn ($valor) => number_format((int) $valor, 0, ',', '.');
     <nav aria-label="Filtros del monitor" class="flex gap-2 overflow-x-auto pb-1">
         @foreach ($pestanas as $pestana)
             @php $activa = $pestana['id'] === $filtro?->id; @endphp
-            <a href="{{ route('monitor.index', array_filter(['filtro' => $pestana['id']])) }}"
+            <a href="{{ route('monitor.index', array_filter(['filtro' => $pestana['id'], 'salida' => $salidaFiltro])) }}"
                @if ($activa) aria-current="page" @endif
                class="flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold shadow-sm ring-1 transition-colors {{ $activa ? 'bg-primary text-on-primary ring-primary' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50' }}">
                 {{ $pestana['nombre'] }}
@@ -78,6 +78,10 @@ $numero = fn ($valor) => number_format((int) $valor, 0, ',', '.');
             </a>
         @endforeach
     </nav>
+@endif
+
+@if ($tieneSalidas)
+    <x-filtro-salida :ruta="route('monitor.index')" :activo="$salidaFiltro" :contadores="$contadoresSalida" :parametros="['filtro' => $filtro?->id]" />
 @endif
 
 @if ($pedidos->isEmpty())
@@ -152,6 +156,7 @@ $numero = fn ($valor) => number_format((int) $valor, 0, ',', '.');
                             <div class="flex items-center gap-2 overflow-hidden">
                                 <p class="shrink-0 font-black leading-tight text-slate-900 tabular-nums" style="font-size: {{ $tamNumeroPedido }}px">#{{ $pedido->id }}</p>
                                 <x-parte-pedido :parte="$partes[$pedido->id] ?? null" />
+                                <x-salida-ruta :salida="$salidas[$pedido->id] ?? null" compacto />
                             </div>
 
                             <p class="mt-1 truncate text-sm font-semibold text-slate-700" title="{{ $pedido->nomcli }}">{{ $pedido->nomcli }}</p>
@@ -227,8 +232,9 @@ $numero = fn ($valor) => number_format((int) $valor, 0, ',', '.');
                         @endphp
                         <tr class="even:bg-slate-50/70 hover:bg-primary-soft">
                             <td class="px-3 py-2 align-top">
-                                <div class="font-extrabold">
-                                    {{ $pedido->ruta ?: 'S/RUTA' }}
+                                <div class="flex flex-wrap items-center gap-1 font-extrabold">
+                                    <span>{{ $pedido->ruta ?: 'S/RUTA' }}</span>
+                                    <x-salida-ruta :salida="$salidas[$pedido->id] ?? null" compacto />
                                     @foreach ($marcas[$pedido->id] as $marca)
                                         <span class="ml-1 rounded bg-violet-100 px-1.5 py-0.5 align-middle text-[max(0.75em,12px)] font-black text-violet-800" title="Filtro {{ $marca['filtro'] }}">{{ $marca['texto'] }}</span>
                                     @endforeach

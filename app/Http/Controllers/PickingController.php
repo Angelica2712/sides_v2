@@ -10,6 +10,7 @@ use App\Services\Despacho\RenglonesPedido;
 use App\Services\Picking\CestasService;
 use App\Services\Picking\PickingException;
 use App\Services\Picking\PickingService;
+use App\Services\Rutas\SalidasRutaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use App\Support\MenuSides;
@@ -25,6 +26,7 @@ class PickingController extends Controller
         private readonly PickingService $picking,
         private readonly RenglonesPedido $renglonesPedido,
         private readonly AsignacionLotes $lotes,
+        private readonly SalidasRutaService $salidas,
     ) {
     }
 
@@ -32,6 +34,7 @@ class PickingController extends Controller
     {
         $usuario = $request->user();
         $buscar = trim((string) $request->query('buscar', ''));
+        $salidaFiltro = SalidasRutaService::filtroValido($request->query('salida'));
 
         $pedidos = Pedido::query()
             ->leftJoin('sides_pedido_operacion as op', 'op.id_pedido', '=', 'pedido.id')
@@ -60,9 +63,18 @@ class PickingController extends Controller
                 'op.recipiente', 'op.despachador', 'op.despasignado',
             ]);
 
+        $tieneSalidas = $this->salidas->tieneProgramacion($usuario->codisb);
+        $contadoresSalida = $this->salidas->contadores($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
+        $pedidos = $this->salidas->ordenar($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
+        $pedidos = $this->salidas->filtrar($pedidos, fn ($p) => $p->ruta, $usuario->codisb, $salidaFiltro);
+
         return view('picking.index', [
             'pedidos' => $pedidos,
             'partes' => PartesPedido::deLista($usuario->codisb, $pedidos),
+            'salidas' => $this->salidas->mapaParaLista($usuario->codisb, $pedidos, fn ($p) => (int) $p->id, fn ($p) => $p->ruta),
+            'tieneSalidas' => $tieneSalidas,
+            'salidaFiltro' => $salidaFiltro,
+            'contadoresSalida' => $contadoresSalida,
             'buscar' => $buscar,
             'miPedido' => $this->picking->pedidoActivoDe($usuario),
             'cestasLibres' => app(CestasService::class)->libres($usuario->codisb),

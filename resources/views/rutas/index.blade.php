@@ -15,12 +15,15 @@
                 <h2 class="text-xl font-extrabold text-slate-900">Rutas</h2>
                 <p class="text-sm text-slate-500">Clientes que visita cada ruta de despacho y en qué orden. Las guías usan este orden.</p>
             </div>
-            @if ($sincronizada)
-                <form method="POST" action="{{ route('rutas.sincronizar') }}">
-                    @csrf
-                    <button type="submit" class="{{ $boton }}">Sincronizar ahora</button>
-                </form>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('salidas.index', ['volver' => 'rutas']) }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50">Salidas por ruta</a>
+                @if ($sincronizada)
+                    <form method="POST" action="{{ route('rutas.sincronizar') }}">
+                        @csrf
+                        <button type="submit" class="{{ $boton }}">Sincronizar ahora</button>
+                    </form>
+                @endif
+            </div>
         </div>
 
         @if ($errors->any())

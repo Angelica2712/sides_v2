@@ -25,6 +25,7 @@ use App\Http\Controllers\PickingVivoController;
 use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\RetenidosController;
 use App\Http\Controllers\RutasController;
+use App\Http\Controllers\SalidasRutaController;
 use App\Http\Controllers\SsoController;
 use App\Http\Controllers\UbicacionesController;
 use App\Http\Controllers\UsuariosController;
@@ -259,6 +260,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::put('{cesta}', 'update')->name('update');
             Route::delete('{cesta}', 'destroy')->name('destroy');
+        });
+
+    Route::prefix('configuracion/salidas-rutas')->name('salidas.')->middleware('permiso:configuracion')
+        ->controller(SalidasRutaController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::put('/', 'guardar')->name('guardar');
+            Route::post('/', 'agregar')->name('agregar');
         });
 
     Route::prefix('configuracion')->name('configuracion.')->middleware('permiso:configuracion')

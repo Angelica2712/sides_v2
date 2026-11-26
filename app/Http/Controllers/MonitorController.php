@@ -6,6 +6,7 @@ use App\Events\MonitorActualizado;
 use App\Models\Seped\Pedido;
 use App\Models\Sides\SidesCfg;
 use App\Services\Packing\RetencionService;
+use App\Services\Rutas\SalidasRutaService;
 use App\Support\Monitor\FiltrosMonitor;
 use App\Support\Monitor\TiemposPedido;
 use App\Support\PartesPedido;
@@ -106,8 +107,41 @@ class MonitorController extends Controller
 
         $filtros = FiltrosMonitor::deSucursal($codisb);
         $filtro = $filtros->buscar($request->query('filtro'));
+        $salidasServicio = app(SalidasRutaService::class);
+        $tieneSalidas = $salidasServicio->tieneProgramacion($codisb, $ahora);
+        $salidaFiltro = SalidasRutaService::filtroValido($request->query('salida'));
 
-        $pedidos = Pedido::query()
+        $porRutaFiltrado = $filtro
+            ? $porRuta->filter(fn ($r) => FiltrosMonitor::coincide($filtro, $r['ruta']))->values()
+            : $porRuta;
+
+        $contadoresSalida = ['todos' => (int) $porRutaFiltrado->sum('total'), 'hoy' => 0, 'manana' => 0, 'otros' => 0];
+        foreach ($porRutaFiltrado as $filaRuta) {
+            $claveSalida = $salidasServicio->paraRuta($codisb, $filaRuta['ruta'], $ahora)['clave'] ?? 'otros';
+            $contadoresSalida[$claveSalida] += $filaRuta['total'];
+        }
+
+        $rutasCoincidentesSalida = null;
+        $incluirSinRuta = false;
+        if ($salidaFiltro !== null) {
+            $rutasCoincidentesSalida = [];
+            foreach ($porRutaFiltrado as $filaRuta) {
+                $claveSalida = $salidasServicio->paraRuta($codisb, $filaRuta['ruta'], $ahora)['clave'] ?? 'otros';
+                if ($claveSalida === $salidaFiltro) {
+                    if ($filaRuta['ruta'] === null || $filaRuta['ruta'] === '') {
+                        $incluirSinRuta = true;
+                    } else {
+                        $rutasCoincidentesSalida[] = $filaRuta['ruta'];
+                    }
+                }
+            }
+        }
+
+        $pesosSalida = $tieneSalidas
+            ? $salidasServicio->pesosPorRuta($codisb, $porRutaFiltrado->pluck('ruta'), $ahora)
+            : [];
+
+        $consultaPedidos = Pedido::query()
             ->leftJoin('sides_pedido_operacion as op', 'op.id_pedido', '=', 'pedido.id')
             ->where('pedido.codisb', $codisb)
             ->whereIn('pedido.estado', self::ESTADOS)
@@ -115,6 +149,35 @@ class MonitorController extends Controller
             ->when($filtro, fn ($consulta) => $consulta->whereIn(
                 'pedido.ruta', FiltrosMonitor::rutasDe($filtro, $porRuta->pluck('ruta'))
             ))
+            ->when($salidaFiltro !== null, function ($consulta) use ($rutasCoincidentesSalida, $incluirSinRuta) {
+                if ($rutasCoincidentesSalida === [] && ! $incluirSinRuta) {
+                    $consulta->whereRaw('1 = 0');
+
+                    return;
+                }
+                $consulta->where(function ($sub) use ($rutasCoincidentesSalida, $incluirSinRuta) {
+                    if ($rutasCoincidentesSalida !== []) {
+                        $sub->whereIn('pedido.ruta', $rutasCoincidentesSalida);
+                    }
+                    if ($incluirSinRuta) {
+                        $metodo = $rutasCoincidentesSalida !== [] ? 'orWhere' : 'where';
+                        $sub->{$metodo}(fn ($nulo) => $nulo->whereNull('pedido.ruta')->orWhere('pedido.ruta', ''));
+                    }
+                });
+            });
+
+        if ($pesosSalida !== []) {
+            $casos = [];
+            $bindings = [];
+            foreach ($pesosSalida as $rutaExacta => $peso) {
+                $casos[] = 'WHEN ? THEN ?';
+                $bindings[] = $rutaExacta;
+                $bindings[] = $peso;
+            }
+            $consultaPedidos->orderByRaw('CASE pedido.ruta '.implode(' ', $casos).' ELSE 9999 END', $bindings);
+        }
+
+        $pedidos = $consultaPedidos
             ->orderBy('pedido.fecenviado')
             ->orderBy('pedido.nomcli')
             ->select([
@@ -166,6 +229,10 @@ class MonitorController extends Controller
             'marcas' => $filas
                 ->mapWithKeys(fn (Pedido $pedido) => [$pedido->id => $filtros->marcas($pedido->ruta)])
                 ->all(),
+            'salidas' => $salidasServicio->mapaParaLista($codisb, $filas, fn (Pedido $pedido) => (int) $pedido->id, fn (Pedido $pedido) => $pedido->ruta, $ahora),
+            'tieneSalidas' => $tieneSalidas,
+            'salidaFiltro' => $salidaFiltro,
+            'contadoresSalida' => $contadoresSalida,
             'partes' => PartesPedido::deLista($codisb, $filas),
             // Vista tablero: una columna por estado, conservando el orden por fecha de envío.
             'columnas' => collect(self::ESTADOS)

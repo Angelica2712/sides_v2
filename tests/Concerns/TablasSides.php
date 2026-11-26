@@ -34,6 +34,17 @@ trait TablasSides
             $table->unique(['codisb', 'codigo']);
         });
 
+        Schema::create('sides_ruta_salida', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('codisb', 20);
+            $table->string('ruta', 100);
+            $table->json('dias_semana')->nullable();
+            $table->date('fecha_puntual')->nullable();
+            $table->string('actualizado_por', 100)->nullable();
+            $table->timestamps();
+            $table->unique(['codisb', 'ruta']);
+        });
+
         Schema::create('sides_cfg', function (Blueprint $table) {
             $table->string('codisb', 20)->primary();
             $table->string('nombre', 150)->nullable();

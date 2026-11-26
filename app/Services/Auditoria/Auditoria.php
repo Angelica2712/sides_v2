@@ -61,6 +61,8 @@ class Auditoria
         'filtromonitor.update' => 'Modificó el filtro del monitor #:filtro',
         'filtromonitor.destroy' => 'Eliminó el filtro del monitor #:filtro',
         'configuracion.update' => 'Cambió la configuración de la sucursal',
+        'salidas.guardar' => 'Actualizó los días de salida de las rutas',
+        'salidas.agregar' => 'Programó el día de salida de una ruta',
         'usuarios.store' => 'Creó un usuario',
         'usuarios.update' => 'Modificó el usuario #:usuario',
         'usuarios.clave' => 'Cambió la contraseña del usuario #:usuario',

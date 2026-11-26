@@ -7,6 +7,7 @@ use App\Services\Etiquetas\EtiquetasException;
 use App\Services\Etiquetas\EtiquetasService;
 use App\Services\Packing\PackingException;
 use App\Services\Packing\RetencionService;
+use App\Services\Rutas\SalidasRutaService;
 use App\Support\MenuSides;
 use App\Support\Monitor\NotificarMonitor;
 use Illuminate\Http\RedirectResponse;
@@ -19,12 +20,22 @@ class RetenidosController extends Controller
     public function __construct(
         private readonly RetencionService $retencion,
         private readonly EtiquetasService $etiquetas,
+        private readonly SalidasRutaService $salidas,
     ) {
     }
 
     public function index(Request $request): View
     {
-        return view('retenidos.index', ['retenciones' => $this->retencion->listar($request->user()->codisb)]);
+        $codisb = $request->user()->codisb;
+        $salidaFiltro = SalidasRutaService::filtroValido($request->query('salida'));
+        $retenciones = $this->salidas->prepararRetenciones($this->retencion->listar($codisb), $codisb);
+
+        return view('retenidos.index', [
+            'retenciones' => $this->salidas->filtrarRetenciones($retenciones, $salidaFiltro),
+            'tieneSalidas' => $this->salidas->tieneProgramacion($codisb),
+            'salidaFiltro' => $salidaFiltro,
+            'contadoresSalida' => $this->salidas->contadoresRetenciones($retenciones),
+        ]);
     }
 
     /** Libera todos los pedidos de la retención, o solo el indicado en `pedido`. */
