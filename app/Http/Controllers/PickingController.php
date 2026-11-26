@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Seped\Pedido;
 use App\Models\Sides\SidesPedidoOperacion;
 use App\Services\BatchPicking\BatchPickingService;
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Despacho\RenglonesPedido;
 use App\Services\Picking\CestasService;
 use App\Services\Picking\PickingException;
@@ -23,6 +24,7 @@ class PickingController extends Controller
     public function __construct(
         private readonly PickingService $picking,
         private readonly RenglonesPedido $renglonesPedido,
+        private readonly AsignacionLotes $lotes,
     ) {
     }
 
@@ -105,6 +107,8 @@ class PickingController extends Controller
         $existencias = $cfg?->mostrarExiRealPick
             ? $this->renglonesPedido->existencias($usuario->codisb, $filas->pluck('codprod'))
             : collect();
+        // Lotes de los revisados y los que les tocarían a los pendientes si se pickearan ahora.
+        $lotes = $this->lotes->sugerir($usuario->codisb, $filas, $pedido);
 
         $renglones = $filas->map(fn ($renglon) => [
             'item' => (int) $renglon->item,
@@ -122,6 +126,7 @@ class PickingController extends Controller
             'existencia' => $existencias->get((string) $renglon->codprod),
             'alertalote' => (int) $renglon->alertalote,
             'variosLotes' => substr_count((string) $renglon->listalote, ';') >= 2,
+            'lotes' => $lotes[$pedido.'|'.(int) $renglon->item] ?? [],
         ])->values()->all();
 
         return view('picking.show', [
@@ -143,7 +148,7 @@ class PickingController extends Controller
         ]);
 
         try {
-            $cantdesp = $this->picking->guardarCantidad(
+            $resultado = $this->picking->guardarCantidad(
                 $request->user(),
                 $pedido,
                 (int) $datos['item'],
@@ -155,9 +160,9 @@ class PickingController extends Controller
             return response()->json(['mensaje' => $e->getMessage()], 422);
         }
 
-        NotificarMonitor::picking($request->user()->codisb, $request->user()->name, $pedido, (int) $datos['item'], $cantdesp);
+        NotificarMonitor::picking($request->user()->codisb, $request->user()->name, $pedido, (int) $datos['item'], $resultado['cantdesp']);
 
-        return response()->json(['cantdesp' => $cantdesp]);
+        return response()->json($resultado);
     }
 
     public function alerta(Request $request, int $pedido): JsonResponse

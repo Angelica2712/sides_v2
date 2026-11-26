@@ -9,6 +9,7 @@ use App\Models\Sides\SidesLogpicking;
 use App\Models\Sides\SidesPedidoOperacion;
 use App\Models\Sides\SidesPedrenOperacion;
 use App\Models\Sides\SidesUsers;
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Despacho\AsignacionPicking;
 use App\Services\Despacho\DespachoSeped;
 use App\Support\PartesPedido;
@@ -28,6 +29,9 @@ use Illuminate\Support\Facades\DB;
  *   mismo pedido a la vez (el legacy no lo impedía).
  * - Los pedidos que pertenecen a un lote de Batch Picking se trabajan solo desde el lote
  *   (legacy mastranto: pedidosPickingQuery).
+ * - El lote de cada renglón se decide al guardar su cantidad (AsignacionLotes): el que vence
+ *   primero con unidades libres, en el orden en que se arman los pedidos, no el que SEPED
+ *   copió al crear el pedido.
  *
  * Diferencias intencionales con el legacy:
  * - Solo quien tiene el pedido puede liberarlo.
@@ -56,6 +60,7 @@ class PickingService
         private readonly DespachoSeped $despachoSeped,
         private readonly AsignacionPicking $asignacion,
         private readonly CestasService $cestas,
+        private readonly AsignacionLotes $lotes,
     ) {
     }
 
@@ -151,7 +156,8 @@ class PickingService
         });
     }
 
-    public function guardarCantidad(SidesUsers $usuario, int $pedidoId, int $item, int $cantidad, bool $manual, ?string $clave): int
+    /** @return array{cantdesp: int, lotes: list<array{lote: string, vence: string, deposito: string, cantidad: int}>} */
+    public function guardarCantidad(SidesUsers $usuario, int $pedidoId, int $item, int $cantidad, bool $manual, ?string $clave): array
     {
         return DB::transaction(function () use ($usuario, $pedidoId, $item, $cantidad, $manual, $clave) {
             $pedido = $this->pedidoDeSucursal($usuario, $pedidoId);
@@ -177,7 +183,7 @@ class PickingService
                 ->where('item', $item)
                 ->update(['cantdesp' => $cantidad, 'despachador' => $usuario->name]);
 
-            return $cantidad;
+            return ['cantdesp' => $cantidad, 'lotes' => $this->lotes->asignar($pedidoId, $item, $cantidad)];
         });
     }
 

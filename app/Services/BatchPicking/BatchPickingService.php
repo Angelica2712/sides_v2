@@ -10,6 +10,7 @@ use App\Models\Sides\SidesCfg;
 use App\Models\Sides\SidesPedrenOperacion;
 use App\Models\Sides\SidesUsers;
 use App\Services\Almacen\UbicacionesRegistradas;
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Despacho\AsignacionPicking;
 use App\Services\Despacho\RenglonesPedido;
 use App\Services\Picking\CestasService;
@@ -29,9 +30,11 @@ use Illuminate\Support\Facades\DB;
  * todos) → TERMINADO (todos sus pedidos pasaron a la etapa siguiente). Anular solo es
  * posible mientras está ABIERTO.
  *
- * En el picking del lote se registra la cantidad recogida por producto (codprod + lote de
- * producto) y se reparte entre los pedidos por antigüedad: el más antiguo se completa
- * primero y el faltante recae en los más recientes (FIFO, igual que el legacy).
+ * En el picking del lote se registra la cantidad recogida por producto y se reparte entre los
+ * pedidos por antigüedad: el más antiguo se completa primero y el faltante recae en los más
+ * recientes (FIFO, igual que el legacy). El lote de producto de cada pedido lo decide
+ * AsignacionLotes al registrar (el que vence primero con unidades libres); la pantalla
+ * muestra de qué lotes recoger.
  *
  * Pendiente de portar: sugerido automático y perfiles de agrupamiento.
  */
@@ -41,6 +44,7 @@ class BatchPickingService
         private readonly PickingService $picking,
         private readonly AsignacionPicking $asignacion,
         private readonly CestasService $cestas,
+        private readonly AsignacionLotes $lotes,
     ) {
     }
 
@@ -288,9 +292,10 @@ class BatchPickingService
     }
 
     /**
-     * Productos del lote sumados entre todos sus pedidos: uno por código + lote de producto
-     * (dos lotes del mismo producto se recogen por separado). Pendientes primero, luego el
-     * orden de recolección configurado y el vencimiento más próximo.
+     * Productos del lote sumados entre todos sus pedidos: uno por código, con los lotes de
+     * producto de los que hay que recogerlo (los asignados, o los que les tocarían a los
+     * pedidos si se registrara ahora). Pendientes primero, luego el orden de recolección
+     * configurado y el vencimiento más próximo.
      */
     public function productos(int $loteId, ?SidesCfg $cfg): Collection
     {
@@ -301,10 +306,19 @@ class BatchPickingService
             default => 'codprod',
         };
 
-        return $this->renglonesDelLote($loteId)
+        $renglones = $this->renglonesDelLote($loteId);
+        $codisb = (string) SidesAlcabalaLote::query()->whereKey($loteId)->value('codisb');
+        $lotesPorRenglon = $this->lotes->sugerir($codisb, $renglones);
+
+        return $renglones
             ->groupBy(fn ($renglon) => $this->claveProducto($renglon))
-            ->map(function (Collection $grupo, string $clave) {
+            ->map(function (Collection $grupo, string $clave) use ($lotesPorRenglon) {
                 $primero = $grupo->first();
+                $lotes = $grupo->flatMap(fn ($r) => $lotesPorRenglon[$r->numped.'|'.$r->item] ?? [])
+                    ->groupBy(fn (array $l) => $l['lote'].'|'.$l['deposito'])
+                    ->map(fn (Collection $l) => array_merge($l->first(), ['cantidad' => (int) $l->sum('cantidad')]))
+                    ->sortBy(fn (array $l) => $l['vence'] ?: '9999')
+                    ->values()->all();
 
                 return [
                     'clave' => $clave,
@@ -313,8 +327,9 @@ class BatchPickingService
                     'barra' => (string) $primero->barra,
                     'marca' => (string) $primero->marcamodelo,
                     'ubicacion' => (string) $primero->ubicacion,
-                    'lote' => (string) $primero->lote,
-                    'vence' => RenglonesPedido::limpiarFecha($primero->feclote),
+                    'lote' => (string) ($lotes[0]['lote'] ?? $primero->lote),
+                    'vence' => $lotes[0]['vence'] ?? RenglonesPedido::limpiarFecha($primero->feclote),
+                    'lotes' => $lotes,
                     'refrigerado' => $grupo->contains(fn ($r) => (int) $r->refrigerado > 0),
                     'requerido' => (int) $grupo->sum('cantidad'),
                     'pickeado' => (int) $grupo->sum(fn ($r) => max(0, (int) $r->cantdesp)),
@@ -363,6 +378,7 @@ class BatchPickingService
                     ->where('id_pedido', $renglon->numped)
                     ->where('item', $renglon->item)
                     ->update(['cantdesp' => $asignado, 'despachador' => $usuario->name]);
+                $this->lotes->asignar((int) $renglon->numped, (int) $renglon->item, $asignado);
                 $restante -= $asignado;
             }
 
@@ -452,16 +468,17 @@ class BatchPickingService
             ->orderBy('pedren.item')
             ->get([
                 'pedren.id as numped', 'pedren.item', 'pedren.codprod', 'pedren.desprod', 'pedren.barra',
-                'pedren.cantidad', 'pedren.marcamodelo', 'pedren.refrigerado', 'op.cantdesp', 'pedido.nomcli',
+                'pedren.cantidad', 'pedren.marcamodelo', 'pedren.refrigerado', 'pedren.listalote', 'op.cantdesp', 'pedido.nomcli',
                 DB::raw(UbicacionesRegistradas::sql('op.ubicacion', 'pedren.ubicacion').' as ubicacion'),
                 DB::raw("COALESCE(NULLIF(op.lote, ''), pedren.lote) as lote"),
                 DB::raw("COALESCE(NULLIF(op.feclote, ''), pedren.feclote) as feclote"),
             ]);
     }
 
+    /** Un producto se recoge junto aunque salga de varios lotes: el lote lo decide AsignacionLotes. */
     private function claveProducto(object $renglon): string
     {
-        return $renglon->codprod.'|'.(string) $renglon->lote;
+        return (string) $renglon->codprod;
     }
 
     /** @return list<int> */

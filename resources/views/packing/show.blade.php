@@ -115,19 +115,25 @@
                             <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                                 <span x-show="renglon.refrigerado" class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">Refrigerado</span>
                                 <span x-show="renglon.psicotropico" class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-bold text-purple-800">Psicotrópico</span>
-                                <span x-show="renglon.lote" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                <template x-for="l in renglon.asignados" :key="l.lote + l.deposito">
+                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                        Lote <span x-text="l.lote"></span><span x-show="l.vence"> · vence <span x-text="l.vence"></span></span>
+                                        <span x-show="renglon.asignados.length > 1"> · <span x-text="l.cantidad"></span> und</span>
+                                    </span>
+                                </template>
+                                <span x-show="!renglon.asignados.length && renglon.lote" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                                     Lote <span x-text="renglon.lote"></span><span x-show="renglon.vence"> · vence <span x-text="renglon.vence"></span></span>
                                 </span>
                             </div>
 
                             {{-- Cambio de lote (renglones marcados con alerta de lote en picking) --}}
-                            <form x-show="renglon.alertalote && renglon.lotes.length > 1" @submit.prevent="cambiarLote(renglon, $event.target.lote.value)"
+                            <form x-show="renglon.alertalote && renglon.lotes.length > 0" @submit.prevent="cambiarLote(renglon, $event.target.lote.value)"
                                   class="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 p-2 ring-1 ring-amber-200">
                                 <label :for="'lote-' + renglon.item" class="text-xs font-bold text-amber-900">Lote</label>
                                 <select name="lote" :id="'lote-' + renglon.item" class="rounded-lg border-amber-300 py-1 text-sm focus:border-amber-500 focus:ring-amber-500">
                                     <template x-for="opcion in renglon.lotes" :key="opcion.valor">
                                         <option :value="opcion.valor" :selected="opcion.lote === renglon.lote"
-                                                x-text="opcion.lote + ' · vence ' + opcion.vence + ' · ' + opcion.cantidad + ' und'"></option>
+                                                x-text="opcion.lote + ' · vence ' + opcion.vence + ' · ' + opcion.cantidad + ' und libres'"></option>
                                     </template>
                                 </select>
                                 <button type="submit" class="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700">Cambiar lote</button>

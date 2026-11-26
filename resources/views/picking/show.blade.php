@@ -96,7 +96,19 @@
                             Código <span class="font-bold text-slate-800" x-text="actual.codprod"></span>
                             · Barra <span class="font-mono font-bold text-slate-800" x-text="actual.barra"></span>
                         </p>
-                        <p class="text-sm text-slate-600" x-show="actual.lote">
+                        {{-- Lotes que asigna SIDES: el que vence primero con unidades libres, repartido si uno no alcanza. --}}
+                        <template x-if="actual.lotes.length">
+                            <ul class="space-y-0.5 text-sm text-slate-600" aria-label="Lotes a recoger">
+                                <template x-for="l in actual.lotes" :key="l.lote + l.deposito">
+                                    <li>
+                                        Lote <span class="font-bold text-slate-800" x-text="l.lote"></span>
+                                        <span x-show="l.vence">· vence <span class="font-bold text-slate-800" x-text="l.vence"></span></span>
+                                        <span x-show="actual.lotes.length > 1">· <span class="font-bold text-slate-800" x-text="l.cantidad"></span> und</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <p class="text-sm text-slate-600" x-show="!actual.lotes.length && actual.lote">
                             Lote <span class="font-bold text-slate-800" x-text="actual.lote"></span>
                             <span x-show="actual.vence">· vence <span class="font-bold text-slate-800" x-text="actual.vence"></span></span>
                         </p>

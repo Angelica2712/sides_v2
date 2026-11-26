@@ -84,7 +84,14 @@
                                 <span x-show="producto.marca"> · <span x-text="producto.marca"></span></span>
                             </p>
                             <div class="mt-1.5 flex flex-wrap gap-1.5">
-                                <span x-show="producto.lote" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                {{-- De qué lotes recoger: el que vence primero con unidades libres, repartido si no alcanza. --}}
+                                <template x-for="l in producto.lotes" :key="l.lote + l.deposito">
+                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                        Lote <span x-text="l.lote"></span><span x-show="l.vence"> · vence <span x-text="l.vence"></span></span>
+                                        <span x-show="producto.lotes.length > 1"> · <span x-text="l.cantidad"></span> und</span>
+                                    </span>
+                                </template>
+                                <span x-show="!producto.lotes.length && producto.lote" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                                     Lote <span x-text="producto.lote"></span><span x-show="producto.vence"> · vence <span x-text="producto.vence"></span></span>
                                 </span>
                                 <span x-show="producto.refrigerado" class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-800">Refrigerado</span>

@@ -172,6 +172,7 @@ export default function packingPedido({ renglones, urls, claveParaAjustar, separ
                 const { data } = await window.axios.post(urls.lote, { item: renglon.item, lote: valor });
                 renglon.lote = data.lote;
                 renglon.vence = data.vence;
+                renglon.asignados = [data];
                 this.avisar(`${renglon.desprod}: lote cambiado a ${data.lote}.`, 'exito');
             } catch (error) {
                 this.avisar(error.response?.data?.mensaje ?? 'No se pudo cambiar el lote.');

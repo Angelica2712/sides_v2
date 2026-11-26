@@ -9,8 +9,9 @@ use App\Models\Sides\SidesLogpacking;
 use App\Models\Sides\SidesPedidoOperacion;
 use App\Models\Sides\SidesPedrenOperacion;
 use App\Models\Sides\SidesUsers;
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Despacho\DespachoSeped;
-use App\Services\Despacho\RenglonesPedido;
+use App\Services\Despacho\LoteNoDisponible;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class PackingService
     public function __construct(
         private readonly DespachoSeped $despachoSeped,
         private readonly RetencionService $retencion,
+        private readonly AsignacionLotes $lotes,
     ) {
     }
 
@@ -113,6 +115,7 @@ class PackingService
 
             $this->renglonBloqueado($pedidoId, $item);
             $this->actualizarRenglon($pedidoId, $item, ['cantdesp' => $cantidad, 'chequeado' => $cantidad]);
+            $this->lotes->asignar($pedidoId, $item, $cantidad);
 
             return $cantidad;
         });
@@ -125,30 +128,23 @@ class PackingService
         $this->verificarClave(SidesCfg::query()->find($usuario->codisb), $clave);
     }
 
-    /** @return array{valor: string, lote: string, vence: string, cantidad: int, deposito: string} */
+    /**
+     * El renglón completo sale del lote elegido (opción = clave de AsignacionLotes::disponibles).
+     * Se valida contra lo libre del lote: existencia menos lo comprometido en otros pedidos.
+     *
+     * @return array{lote: string, vence: string, deposito: string, cantidad: int}
+     */
     public function cambiarLote(SidesUsers $usuario, int $pedidoId, int $item, string $opcion): array
     {
         return DB::transaction(function () use ($usuario, $pedidoId, $item, $opcion) {
             $this->operacionPropia($usuario, $this->pedidoEnPacking($usuario, $pedidoId));
-
-            $listalote = DB::table('pedren')->where('id', $pedidoId)->where('item', $item)->value('listalote');
-            $lote = collect(RenglonesPedido::lotes($listalote))->firstWhere('valor', $opcion);
-            if (! $lote) {
-                throw new PackingException('Ese lote no está disponible para el producto.');
-            }
-
             $renglon = $this->renglonBloqueado($pedidoId, $item);
-            if ((int) $renglon->cantdesp > $lote['cantidad']) {
-                throw new PackingException("La cantidad a despachar ({$renglon->cantdesp}) supera la existencia del lote {$lote['lote']} ({$lote['cantidad']}).");
+
+            try {
+                return $this->lotes->fijar($pedidoId, $item, $opcion, max(0, (int) $renglon->cantdesp));
+            } catch (LoteNoDisponible $e) {
+                throw new PackingException($e->getMessage());
             }
-
-            $this->actualizarRenglon($pedidoId, $item, [
-                'lote' => $lote['lote'],
-                'feclote' => $lote['vence'],
-                'deposito' => $lote['deposito'],
-            ]);
-
-            return $lote;
         });
     }
 

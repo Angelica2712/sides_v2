@@ -197,7 +197,9 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
                     clave: this.clave || null,
                 });
                 renglon.cantdesp = data.cantdesp;
-                this.avisar(`${renglon.desprod}: ${data.cantdesp} de ${renglon.cantidad}.`, 'exito');
+                renglon.lotes = data.lotes ?? [];
+                const lotes = renglon.lotes.length ? ` Lote ${renglon.lotes.map((l) => renglon.lotes.length > 1 ? `${l.lote} (${l.cantidad})` : l.lote).join(', ')}.` : '';
+                this.avisar(`${renglon.desprod}: ${data.cantdesp} de ${renglon.cantidad}.${lotes}`, 'exito');
                 this.cancelar();
                 // Guardado el elegido, la pantalla vuelve al primero pendiente de la lista.
                 this.elegido = null;

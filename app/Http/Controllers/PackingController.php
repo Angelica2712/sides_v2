@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Seped\Pedido;
 use App\Models\Sides\SidesCfg;
 use App\Models\Sides\SidesUsers;
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Despacho\RenglonesPedido;
 use App\Services\Etiquetas\EtiquetasException;
 use App\Services\Etiquetas\EtiquetasService;
@@ -26,6 +27,7 @@ class PackingController extends Controller
         private readonly RenglonesPedido $renglonesPedido,
         private readonly EtiquetasService $etiquetas,
         private readonly RetencionService $retencion,
+        private readonly AsignacionLotes $lotes,
     ) {
     }
 
@@ -76,6 +78,7 @@ class PackingController extends Controller
             ->whereKey($pedido)
             ->first(['pedido.*', 'op.recipiente', 'op.despachador', 'op.cantBultos', 'op.num_cesta_ped']);
 
+        $asignados = $this->lotes->delPedido($pedido);
         $renglones = $this->renglonesPedido->consultar($pedido, $cfg)->map(fn ($renglon) => [
             'item' => (int) $renglon->item,
             'codprod' => (string) $renglon->codprod,
@@ -90,7 +93,13 @@ class PackingController extends Controller
             'refrigerado' => (int) $renglon->refrigerado > 0,
             'psicotropico' => (int) $renglon->psicotropico > 0,
             'alertalote' => (int) $renglon->alertalote,
-            'lotes' => RenglonesPedido::lotes($renglon->listalote),
+            'asignados' => $asignados->get((int) $renglon->item, []),
+            // Opciones para cambiar el lote (solo renglones en alerta): lo libre real de cada lote.
+            'lotes' => (int) $renglon->alertalote
+                ? $this->lotes->disponibles($usuario->codisb, (string) $renglon->codprod, $renglon->listalote, $pedido, (int) $renglon->item)
+                    ->map(fn (array $l) => ['valor' => $l['clave'], 'lote' => $l['lote'], 'vence' => $l['vence'], 'cantidad' => $l['libre'], 'deposito' => $l['deposito']])
+                    ->all()
+                : [],
         ])->values()->all();
 
         return view('packing.show', [

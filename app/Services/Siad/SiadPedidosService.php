@@ -2,6 +2,7 @@
 
 namespace App\Services\Siad;
 
+use App\Services\Despacho\AsignacionLotes;
 use App\Services\Auditoria\Auditoria;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -41,8 +42,10 @@ class SiadPedidosService
     /** Si el pedido ya está FACTURADO, un aviso atrasado de estos estados no lo devuelve atrás. */
     private const NO_PISAN_FACTURADO = ['PROCESADO', 'RECIBIDO', 'PICKING', 'PACKING', 'PEND-FACTURA', 'FACTURANDO'];
 
-    public function __construct(private readonly Auditoria $auditoria)
-    {
+    public function __construct(
+        private readonly Auditoria $auditoria,
+        private readonly AsignacionLotes $lotes,
+    ) {
     }
 
     /**
@@ -220,13 +223,17 @@ class SiadPedidosService
         }
 
         $operacionRenglones = $this->operacionRenglones($pedido);
-        $renglones = $renglones->map(function ($renglon) use ($operacionRenglones) {
+        $lotes = $this->lotes->delPedido((int) $pedido->id);
+        $renglones = $renglones->map(function ($renglon) use ($operacionRenglones, $lotes) {
             if ($op = $operacionRenglones->get((int) $renglon->item)) {
                 $this->superponer($renglon, $op, self::OPERACION_PEDREN);
                 if ($op->chequeado !== null && (int) $op->chequeado >= 0) {
                     $renglon->chequeado = $op->chequeado;
                 }
             }
+            // Reparto del renglón en lotes ("lote_vence_cantidad_deposito_codprod;", formato de
+            // listalote). `lote` queda con el primero; si son varios, el ERP debe leer este campo.
+            $renglon->lotesdesp = AsignacionLotes::listalote($lotes->get((int) $renglon->item, []), (string) $renglon->codprod);
 
             return $this->enteros($renglon, self::ENTEROS_PEDREN);
         });

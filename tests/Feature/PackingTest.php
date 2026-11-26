@@ -175,11 +175,11 @@ class PackingTest extends TestCase
             ->assertStatus(422)
             ->assertJson(['mensaje' => 'Ese lote no está disponible para el producto.']);
 
-        $this->postJson('/packing/800/lote', ['item' => 1, 'lote' => 'L1_2028-01-01_2__A_P1'])
+        $this->postJson('/packing/800/lote', ['item' => 1, 'lote' => 'L1|'])
             ->assertStatus(422)
-            ->assertJson(['mensaje' => 'La cantidad a despachar (3) supera la existencia del lote L1 (2).']);
+            ->assertJson(['mensaje' => 'La cantidad a despachar (3) supera lo libre del lote L1 (2).']);
 
-        $this->postJson('/packing/800/lote', ['item' => 1, 'lote' => 'L2_2029-06-01 00:00:00_50_B_P1'])
+        $this->postJson('/packing/800/lote', ['item' => 1, 'lote' => 'L2|B'])
             ->assertOk()
             ->assertJson(['lote' => 'L2', 'vence' => '2029-06-01', 'deposito' => 'B']);
 

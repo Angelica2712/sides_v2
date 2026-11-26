@@ -179,23 +179,23 @@ class BatchPickingTest extends TestCase
         $this->actingAs($this->operario)->get("/batch-picking/lotes/{$lote}/picking")
             ->assertOk()
             ->assertViewHas('productos', fn (array $productos) => array_map(fn ($p) => [$p['clave'], $p['requerido'], $p['tocado']], $productos) === [
-                ['P1|L1', 7, false],
-                ['P2|L1', 1, false],
+                ['P1', 7, false],
+                ['P2', 1, false],
             ]);
 
         // Faltan 2 unidades de P1: se completa el pedido 11 (más antiguo) y al 12 le tocan 2 de 4.
-        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1|L1', 'cantidad' => 5])
+        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1', 'cantidad' => 5])
             ->assertOk()
             ->assertJson(['requerido' => 7, 'pickeado' => 5, 'tocado' => true, 'reparto' => [
                 ['numped' => 11, 'cantidad' => 3, 'asignado' => 3],
                 ['numped' => 12, 'cantidad' => 4, 'asignado' => 2],
             ]]);
 
-        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1|L1', 'cantidad' => 8])
+        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1', 'cantidad' => 8])
             ->assertStatus(422)
             ->assertJson(['mensaje' => 'La cantidad debe estar entre 0 y 7.']);
 
-        $this->actingAs($this->encargado)->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P2|L1', 'cantidad' => 1])
+        $this->actingAs($this->encargado)->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P2', 'cantidad' => 1])
             ->assertStatus(422)
             ->assertJson(['mensaje' => "No tienes asignado el lote #{$lote}. Lo está trabajando Oscar."]);
     }
@@ -203,13 +203,13 @@ class BatchPickingTest extends TestCase
     public function test_terminar_exige_todo_marcado_y_cierra_cada_pedido(): void
     {
         $lote = $this->loteIniciado();
-        $this->actingAs($this->operario)->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1|L1', 'cantidad' => 3]);
+        $this->actingAs($this->operario)->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1', 'cantidad' => 3]);
 
         $this->post("/batch-picking/lotes/{$lote}/terminar")
             ->assertSessionHas('error', 'Falta 1 producto por marcar antes de terminar.');
 
         // P2 solo lo pide el 11; el 12 se queda sin unidades de P1 (las 3 fueron al 11) y se anula.
-        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P2|L1', 'cantidad' => 1]);
+        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P2', 'cantidad' => 1]);
 
         $this->post("/batch-picking/lotes/{$lote}/terminar")
             ->assertRedirect(route('picking.index'))
@@ -236,7 +236,7 @@ class BatchPickingTest extends TestCase
 
         $this->actingAs($this->operario)->post("/batch-picking/lotes/{$lote}/iniciar", ['recipiente' => 'CAJA-3'])
             ->assertRedirect(route('batch.picking', $lote));
-        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1|L1', 'cantidad' => 4])->assertOk();
+        $this->postJson("/batch-picking/lotes/{$lote}/cantidad", ['producto' => 'P1', 'cantidad' => 4])->assertOk();
         $this->post("/batch-picking/lotes/{$lote}/terminar")->assertRedirect(route('picking.index'));
 
         $this->assertSame(['PACKING', 'PACKING'], [Pedido::query()->find(31)->estado, Pedido::query()->find(32)->estado]);

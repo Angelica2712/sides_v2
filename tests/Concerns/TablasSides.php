@@ -383,6 +383,32 @@ trait TablasSides
             $table->primary(['id_pedido', 'item']);
         });
 
+        Schema::create('sides_pedren_lote', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('id_pedido');
+            $table->integer('item');
+            $table->string('codisb', 20);
+            $table->string('codprod', 50);
+            $table->string('lote', 50);
+            $table->string('feclote', 50)->nullable();
+            $table->string('deposito', 100)->default('');
+            $table->integer('cantidad');
+            $table->timestamps();
+        });
+
+        // Existencia por lote que SEPED sincroniza del ERP.
+        Schema::create('lotes', function (Blueprint $table) {
+            $table->string('codpadre', 20);
+            $table->string('codhijo', 20)->default('');
+            $table->string('desprod', 200)->default('');
+            $table->string('lote', 50);
+            $table->string('feclote', 50);
+            $table->string('deposito', 20)->default('');
+            $table->integer('cantidad');
+            $table->string('codisb', 20);
+            $table->integer('id')->default(0);
+        });
+
         Schema::create('sides_logpicking', function (Blueprint $table) {
             $table->increments('id');
             $table->integer('id_pedido');
