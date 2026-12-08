@@ -45,12 +45,16 @@
                     </div>
                     <div>
                         <label for="recipiente" class="block text-sm font-semibold text-slate-700">Recipiente</label>
-                        <input id="recipiente" name="recipiente" type="text" maxlength="50" list="cestas-libres" autocomplete="off" value="{{ old('recipiente', $pedido->recipiente_sides) }}" class="{{ $campo }}">
-                        <datalist id="cestas-libres">
-                            @foreach ($cestasLibres as $cesta)
-                                <option value="{{ $cesta }}"></option>
-                            @endforeach
-                        </datalist>
+                        <input id="recipiente" name="recipiente" type="text" maxlength="50" @if ($usaListaCestas) list="cestas-libres" @endif autocomplete="off"
+                               @unless ($usaListaCestas) placeholder="Escribe o escanea la cesta" @endunless
+                               value="{{ old('recipiente', $pedido->recipiente_sides) }}" class="{{ $campo }}">
+                        @if ($usaListaCestas)
+                            <datalist id="cestas-libres">
+                                @foreach ($cestasLibres as $cesta)
+                                    <option value="{{ $cesta }}"></option>
+                                @endforeach
+                            </datalist>
+                        @endif
                     </div>
 
                     @foreach ($fechas as $nombre => $etiqueta)

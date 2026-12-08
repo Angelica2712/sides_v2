@@ -67,6 +67,8 @@ class PickingController extends Controller
         $contadoresSalida = $this->salidas->contadores($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
         $pedidos = $this->salidas->ordenar($pedidos, fn ($p) => $p->ruta, $usuario->codisb);
         $pedidos = $this->salidas->filtrar($pedidos, fn ($p) => $p->ruta, $usuario->codisb, $salidaFiltro);
+        $cestas = app(CestasService::class);
+        $usaListaCestas = $cestas->usaLista($usuario->codisb);
 
         return view('picking.index', [
             'pedidos' => $pedidos,
@@ -77,7 +79,8 @@ class PickingController extends Controller
             'contadoresSalida' => $contadoresSalida,
             'buscar' => $buscar,
             'miPedido' => $this->picking->pedidoActivoDe($usuario),
-            'cestasLibres' => app(CestasService::class)->libres($usuario->codisb),
+            'usaListaCestas' => $usaListaCestas,
+            'cestasLibres' => $usaListaCestas ? $cestas->libres($usuario->codisb) : [],
             'lotes' => MenuSides::puede($usuario, $usuario->cfg, 'batch')
                 ? app(BatchPickingService::class)->lotesEnCurso($usuario->codisb)
                 : collect(),

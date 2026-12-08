@@ -88,13 +88,16 @@ class BatchPickingController extends Controller
         }
 
         $pedidos = $this->batch->pedidosDelLote($lote);
+        $cestas = app(CestasService::class);
+        $usaListaCestas = $cestas->usaLista($request->user()->codisb);
 
         return view('batch.show', [
             'lote' => $modelo,
             'pedidos' => $pedidos,
             'partes' => PartesPedido::deLista($request->user()->codisb, $pedidos),
             'responsable' => $pedidos->firstWhere('despasignado', 1)?->despachador,
-            'cestasLibres' => app(CestasService::class)->libres($request->user()->codisb),
+            'usaListaCestas' => $usaListaCestas,
+            'cestasLibres' => $usaListaCestas ? $cestas->libres($request->user()->codisb) : [],
         ]);
     }
 

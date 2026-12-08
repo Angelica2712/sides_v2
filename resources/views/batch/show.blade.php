@@ -65,12 +65,15 @@
                     @csrf
                     <div class="min-w-48 flex-1">
                         <label for="recipiente" class="block text-sm font-semibold text-slate-700">Cesta para todo el lote</label>
-                        <datalist id="cestas-libres">
-                            @foreach ($cestasLibres as $cesta)
-                                <option value="{{ $cesta }}"></option>
-                            @endforeach
-                        </datalist>
-                        <input id="recipiente" name="recipiente" type="text" required maxlength="50" list="cestas-libres" autocomplete="off" placeholder="Escanea o elige una cesta libre"
+                        @if ($usaListaCestas)
+                            <datalist id="cestas-libres">
+                                @foreach ($cestasLibres as $cesta)
+                                    <option value="{{ $cesta }}"></option>
+                                @endforeach
+                            </datalist>
+                        @endif
+                        <input id="recipiente" name="recipiente" type="text" required maxlength="50" @if ($usaListaCestas) list="cestas-libres" @endif autocomplete="off"
+                               placeholder="{{ $usaListaCestas ? 'Escanea o elige una cesta libre' : 'Escribe o escanea la cesta' }}"
                                class="mt-1.5 block w-full rounded-xl border-slate-300 px-3.5 py-2.5 text-lg font-bold shadow-sm focus:border-primary focus:ring-primary">
                     </div>
                     <button type="submit" class="rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-dark">Iniciar picking del lote</button>

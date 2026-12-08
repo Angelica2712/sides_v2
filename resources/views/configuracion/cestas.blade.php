@@ -75,7 +75,7 @@
                     @endunless
                 </div>
             @empty
-                <p class="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">Todavía no hay cestas registradas. Sin cestas no se puede tomar ningún pedido.</p>
+                <p class="rounded-2xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">Todavía no hay cestas registradas. Mientras la lista esté vacía, en picking se acepta cualquier código escrito; en cuanto agregues una, solo se podrán usar las de esta lista.</p>
             @endforelse
         </div>
     </div>

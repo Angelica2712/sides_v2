@@ -39,13 +39,15 @@
             <x-filtro-salida :ruta="route('picking.index')" :activo="$salidaFiltro" :contadores="$contadoresSalida" :parametros="['buscar' => $buscar]" />
         @endif
 
-        <datalist id="cestas-libres">
-            @foreach ($cestasLibres as $cesta)
-                <option value="{{ $cesta }}"></option>
-            @endforeach
-        </datalist>
+        @if ($usaListaCestas)
+            <datalist id="cestas-libres">
+                @foreach ($cestasLibres as $cesta)
+                    <option value="{{ $cesta }}"></option>
+                @endforeach
+            </datalist>
+        @endif
 
-        @if ($cestasLibres === [] && ! $miPedido)
+        @if ($usaListaCestas && $cestasLibres === [] && ! $miPedido)
             <div role="alert" class="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">
                 No hay cestas libres para tomar pedidos.
                 @if (\App\Support\MenuSides::puede(auth()->user(), auth()->user()->cfg, 'configuracion'))
@@ -187,8 +189,8 @@
                                         <div>
                                             <label for="recipiente-{{ $pedido->id }}" class="block text-sm font-semibold text-slate-700">Cesta</label>
                                             <input x-ref="recipiente" id="recipiente-{{ $pedido->id }}" name="recipiente" type="text" maxlength="50"
-                                                   value="{{ $heredada ? $pedido->recipiente : '' }}" @if ($heredada) readonly @else required list="cestas-libres" autocomplete="off" @endif
-                                                   placeholder="Escanea o elige una cesta libre"
+                                                   value="{{ $heredada ? $pedido->recipiente : '' }}" @if ($heredada) readonly @else required @if ($usaListaCestas) list="cestas-libres" @endif autocomplete="off" @endif
+                                                   placeholder="{{ $usaListaCestas ? 'Escanea o elige una cesta libre' : 'Escribe o escanea la cesta' }}"
                                                    class="mt-1.5 block w-full rounded-xl border-slate-300 px-3.5 py-2.5 text-lg font-bold shadow-sm focus:border-primary focus:ring-primary read-only:bg-slate-100">
                                         </div>
                                         <div class="flex justify-end gap-2">

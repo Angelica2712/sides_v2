@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Seped\Pedido;
+use App\Models\Sides\SidesAlcabalaLote;
+use App\Models\Sides\SidesAlcabalaLotePedido;
 use App\Models\Sides\SidesCesta;
 use App\Models\Sides\SidesPedidoOperacion;
 use App\Models\Sides\SidesUsers;
@@ -110,12 +112,82 @@ class CestasTest extends TestCase
             ->assertViewHas('cestasLibres', fn (array $libres) => ! in_array('CESTA 5', $libres, true) && in_array('CESTA 6', $libres, true));
     }
 
-    public function test_sin_cestas_no_se_puede_tomar_y_avisa(): void
+    public function test_con_cestas_todas_desactivadas_avisa_y_exige_la_lista(): void
+    {
+        SidesCesta::query()->update(['activo' => 0]);
+
+        $this->actingAs($this->ana)->get('/picking')
+            ->assertSee('No hay cestas libres')
+            ->assertSee('Escanea o elige una cesta libre');
+
+        $this->actingAs($this->ana)->post('/picking/500/tomar', ['recipiente' => 'CESTA 5'])
+            ->assertSessionHas('error', 'La cesta CESTA 5 está desactivada.');
+        $this->actingAs($this->ana)->post('/picking/500/tomar', ['recipiente' => 'OTRA'])
+            ->assertSessionHas('error', 'La cesta OTRA no está registrada en la lista de cestas.');
+    }
+
+    public function test_sin_cestas_registradas_picking_acepta_cualquier_codigo_normalizado_sin_validar_ocupada(): void
     {
         SidesCesta::query()->delete();
 
-        $this->actingAs($this->ana)->get('/picking')->assertSee('No hay cestas libres');
-        $this->actingAs($this->ana)->post('/picking/500/tomar', ['recipiente' => 'CESTA 5'])->assertSessionHas('error');
+        $this->actingAs($this->ana)->get('/picking')
+            ->assertOk()
+            ->assertDontSee('No hay cestas libres')
+            ->assertDontSee('elegir una cesta libre')
+            ->assertDontSee('Escanea o elige una cesta libre')
+            ->assertDontSee('id="cestas-libres"', false)
+            ->assertSee('Escribe o escanea la cesta');
+
+        $this->actingAs($this->ana)->post('/picking/500/tomar', ['recipiente' => '  cesta libre 99  '])
+            ->assertRedirect(route('picking.show', 500));
+        $this->assertSame('CESTA LIBRE 99', SidesPedidoOperacion::query()->find(500)->recipiente);
+
+        $this->actingAs($this->luis)->post('/picking/501/tomar', ['recipiente' => 'cesta libre 99'])
+            ->assertRedirect(route('picking.show', 501));
+        $this->assertSame('CESTA LIBRE 99', SidesPedidoOperacion::query()->find(501)->recipiente);
+    }
+
+    public function test_sin_cestas_registradas_sigue_siendo_obligatorio_escribir_un_codigo(): void
+    {
+        SidesCesta::query()->delete();
+
+        $this->actingAs($this->ana)->post('/picking/500/tomar', ['recipiente' => '   '])
+            ->assertSessionHas('error', 'Escribe el código del recipiente.');
+
+        $this->assertSame('RECIBIDO', Pedido::query()->find(500)->estado);
+    }
+
+    public function test_sin_cestas_registradas_batch_y_modificar_pedido_aceptan_cualquier_codigo(): void
+    {
+        SidesCesta::query()->delete();
+        $adminPedidos = $this->crearUsuario(['name' => 'Admin Pedidos', 'email' => 'pedidos@example.com', 'activarPedido' => 1]);
+
+        $lote = SidesAlcabalaLote::query()->create([
+            'codisb' => '505094939', 'estado' => 'ABIERTO', 'origen_creacion' => 'MANUAL', 'fecha_creacion' => '2026-09-15 08:00:00',
+        ]);
+        SidesAlcabalaLotePedido::query()->create(['id_lote' => $lote->id, 'numped' => 500, 'fecha_agregado' => '2026-09-15 08:00:00']);
+
+        $this->actingAs($this->ana)->get("/batch-picking/lotes/{$lote->id}")
+            ->assertOk()
+            ->assertDontSee('Escanea o elige una cesta libre')
+            ->assertDontSee('id="cestas-libres"', false)
+            ->assertSee('Escribe o escanea la cesta');
+
+        $this->actingAs($this->ana)->post("/batch-picking/lotes/{$lote->id}/iniciar", ['recipiente' => '   '])
+            ->assertSessionHas('error', 'Escribe el código del recipiente del lote.');
+
+        $this->actingAs($this->ana)->post("/batch-picking/lotes/{$lote->id}/iniciar", ['recipiente' => ' lote 7 '])
+            ->assertRedirect(route('batch.picking', $lote->id));
+        $this->assertSame('LOTE 7', SidesPedidoOperacion::query()->find(500)->recipiente);
+
+        $this->actingAs($adminPedidos)->get('/pedidos/501/modificar')
+            ->assertOk()
+            ->assertDontSee('id="cestas-libres"', false)
+            ->assertSee('Escribe o escanea la cesta');
+
+        $this->actingAs($adminPedidos)->put('/pedidos/501', ['estado' => 'PICKING', 'recipiente' => ' lote 7 '])
+            ->assertRedirect(route('pedidos.show', 501));
+        $this->assertSame('LOTE 7', SidesPedidoOperacion::query()->find(501)->recipiente);
     }
 
     public function test_agrega_una_lista_y_un_rango_sin_repetir(): void

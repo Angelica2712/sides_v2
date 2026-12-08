@@ -29,6 +29,12 @@ class CestasService
             ->keyBy(fn ($fila) => self::normalizar($fila->recipiente));
     }
 
+    /** La lista solo se aplica si la sucursal tiene al menos una cesta registrada (activa o no). */
+    public function usaLista(string $codisb): bool
+    {
+        return SidesCesta::query()->where('codisb', $codisb)->exists();
+    }
+
     /** @return list<string> códigos que se pueden tomar ahora */
     public function libres(string $codisb): array
     {
@@ -43,12 +49,22 @@ class CestasService
      * Revisa que la cesta se pueda usar y bloquea su fila hasta el fin de la transacción: de dos
      * operarios que piden la misma a la vez, el segundo ya ve al primero. Llamar dentro de una transacción.
      *
+     * Si la sucursal no tiene ninguna cesta registrada, acepta cualquier código no vacío normalizado.
+     *
      * @param  list<int>  $pedidos  pedidos que sí pueden tenerla (el mismo pedido, los del lote)
      * @return array{codigo: ?string, error: ?string}
      */
     public function apartar(string $codisb, ?string $codigo, array $pedidos = []): array
     {
         $codigo = self::normalizar($codigo);
+
+        if (! $this->usaLista($codisb)) {
+            if ($codigo === '') {
+                return ['codigo' => null, 'error' => 'Escribe el código del recipiente.'];
+            }
+
+            return ['codigo' => $codigo, 'error' => null];
+        }
 
         $cesta = SidesCesta::query()->where('codisb', $codisb)->where('codigo', $codigo)->lockForUpdate()->first();
         if (! $cesta) {

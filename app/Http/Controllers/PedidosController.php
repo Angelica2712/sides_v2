@@ -65,10 +65,14 @@ class PedidosController extends Controller
                 ->with('error', "El pedido #{$pedido} está en {$encontrado->estado}: ya lo tiene el sistema administrativo y no se puede cambiar desde SIDES.");
         }
 
+        $cestas = app(\App\Services\Picking\CestasService::class);
+        $usaListaCestas = $cestas->usaLista($request->user()->codisb);
+
         return view('pedidos.edit', [
             'pedido' => $encontrado,
             'estados' => $this->pedidos->estadosEditables(SidesCfg::query()->find($request->user()->codisb)),
-            'cestasLibres' => app(\App\Services\Picking\CestasService::class)->libres($request->user()->codisb),
+            'usaListaCestas' => $usaListaCestas,
+            'cestasLibres' => $usaListaCestas ? $cestas->libres($request->user()->codisb) : [],
         ]);
     }
 
