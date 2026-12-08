@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Log;
 class PedidosService
 {
     /** Estados desde los que se permite anular manualmente un pedido en SIDES. */
-    public const ESTADOS_ANULABLES = ['PICKING', 'PACKING'];
+    public const ESTADOS_ANULABLES = ['RECIBIDO', 'PICKING', 'PACKING'];
 
     /** Sin FACTURANDO/FACTURADO: esos estados solo los pone el SIAD (upd_pedido en SEPED). */
     public const ESTADOS_EDITABLES = ['RECIBIDO', 'PICKING', 'PACKING', 'PEND-FACTURA', 'ANULADO', 'CERRADO'];
@@ -389,7 +389,7 @@ class PedidosService
     private function exigirPuedeAnular(Pedido $pedido): void
     {
         if (! $this->puedeAnularse($pedido)) {
-            throw new PedidosException('Solo se puede anular un pedido que esté en picking o en packing.');
+            throw new PedidosException('Solo se puede anular un pedido que esté en recibido, picking o packing.');
         }
     }
 
