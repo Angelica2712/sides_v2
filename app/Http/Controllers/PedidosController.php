@@ -53,7 +53,7 @@ class PedidosController extends Controller
             'familia' => PartesPedido::familia($encontrado),
             'enErp' => $this->pedidos->enManosDelErp($encontrado),
             'puedeResetear' => (bool) $usuario->activarResetear,
-            'puedeAnular' => (bool) $usuario->eliminarPedido,
+            'puedeAnular' => (bool) $usuario->eliminarPedido && $this->pedidos->puedeAnularse($encontrado),
         ]);
     }
 

@@ -201,10 +201,37 @@ class PedidosTest extends TestCase
 
         $this->post('/pedidos/700/resetear')->assertSessionHas('error', 'El pedido #700 ya está cargado en la guía #12: no se puede resetear.');
 
-        $this->get('/pedidos/700')->assertSee('Resetear')->assertSee('Anular pedido');
-        $this->post('/pedidos/700/anular')->assertSessionHas('mensaje', 'Pedido #700 anulado.');
-        $this->assertSame('ANULADO', Pedido::query()->find(700)->estado);
-        $this->post('/pedidos/700/anular')->assertSessionHas('error', 'El pedido #700 ya está anulado.');
+        $this->get('/pedidos/700')->assertSee('Resetear')->assertDontSee('Anular pedido');
+        $this->post('/pedidos/700/anular')->assertSessionHas('error', 'Solo se puede anular un pedido que esté en picking o en packing.');
+        $this->assertSame('PEND-FACTURA', Pedido::query()->find(700)->estado);
+
+        $this->crearPedido(['id' => 701, 'estado' => 'RECIBIDO']);
+        $this->get('/pedidos/701')->assertDontSee('Anular pedido');
+        $this->post('/pedidos/701/anular')->assertSessionHas('error', 'Solo se puede anular un pedido que esté en picking o en packing.');
+
+        $this->crearPedido(['id' => 702, 'estado' => 'PICKING']);
+        $this->get('/pedidos/702')->assertSee('Anular pedido');
+        $this->post('/pedidos/702/anular')->assertSessionHas('mensaje', 'Pedido #702 anulado.');
+        $this->assertSame('ANULADO', Pedido::query()->find(702)->estado);
+        $this->get('/pedidos/702')->assertDontSee('Anular pedido');
+        $this->post('/pedidos/702/anular')->assertSessionHas('error', 'Solo se puede anular un pedido que esté en picking o en packing.');
+    }
+
+    public function test_modificar_a_anulado_exige_permiso_y_solo_permite_picking_o_packing(): void
+    {
+        $this->crearPedido(['id' => 750, 'estado' => 'PACKING']);
+        $this->crearPedido(['id' => 751, 'estado' => 'RECIBIDO']);
+
+        $this->actingAs($this->usuario);
+        $this->put('/pedidos/750', ['estado' => 'ANULADO'])->assertSessionHas('error', 'No tienes permiso para anular pedidos.');
+        $this->assertSame('PACKING', Pedido::query()->find(750)->estado);
+
+        $this->actingAs($this->jefe());
+        $this->put('/pedidos/751', ['estado' => 'ANULADO'])->assertSessionHas('error', 'Solo se puede anular un pedido que esté en picking o en packing.');
+        $this->assertSame('RECIBIDO', Pedido::query()->find(751)->estado);
+
+        $this->put('/pedidos/750', ['estado' => 'ANULADO'])->assertRedirect(route('pedidos.show', 750))->assertSessionHas('mensaje', 'Pedido #750 modificado.');
+        $this->assertSame('ANULADO', Pedido::query()->find(750)->estado);
     }
 
     public function test_agrupa_pedidos_de_la_misma_farmacia_para_facturar_juntos(): void

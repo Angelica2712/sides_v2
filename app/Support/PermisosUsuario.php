@@ -22,7 +22,7 @@ class PermisosUsuario
         'Pedidos' => [
             'activarPedido' => ['Pedidos', 'Consulta y modifica pedidos.'],
             'activarResetear' => ['Resetear pedidos', 'Devuelve un pedido a RECIBIDO y borra su avance en SIDES.'],
-            'eliminarPedido' => ['Anular pedidos', 'Anula pedidos desde la consulta de pedidos.'],
+            'eliminarPedido' => ['Anular pedidos', 'Anula pedidos en picking o packing desde la consulta de pedidos.'],
         ],
         'Despacho' => [
             'activarGuiaCarga' => ['Guía de carga', 'Carga pedidos en las guías de despacho.'],

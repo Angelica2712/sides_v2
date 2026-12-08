@@ -38,6 +38,9 @@ use Illuminate\Support\Facades\Log;
  */
 class PedidosService
 {
+    /** Estados desde los que se permite anular manualmente un pedido en SIDES. */
+    public const ESTADOS_ANULABLES = ['PICKING', 'PACKING'];
+
     /** Sin FACTURANDO/FACTURADO: esos estados solo los pone el SIAD (upd_pedido en SEPED). */
     public const ESTADOS_EDITABLES = ['RECIBIDO', 'PICKING', 'PACKING', 'PEND-FACTURA', 'ANULADO', 'CERRADO'];
 
@@ -195,6 +198,13 @@ class PedidosService
             $this->exigirFueraDelErp($pedido);
 
             if ($datos['estado'] !== $pedido->estado) {
+                if ($datos['estado'] === 'ANULADO') {
+                    if (! $usuario->eliminarPedido) {
+                        throw new PedidosException('No tienes permiso para anular pedidos.');
+                    }
+                    $this->exigirPuedeAnular($pedido);
+                }
+
                 $this->exigirSinLoteEnCurso($pedidoId);
                 $this->retencion->sacar($pedidoId, $usuario->email);
             }
@@ -274,10 +284,8 @@ class PedidosService
 
         DB::transaction(function () use ($usuario, $pedidoId) {
             $pedido = $this->pedidoBloqueado($usuario->codisb, $pedidoId);
-            if ($pedido->estado === 'ANULADO') {
-                throw new PedidosException("El pedido #{$pedidoId} ya está anulado.");
-            }
             $this->exigirFueraDelErp($pedido);
+            $this->exigirPuedeAnular($pedido);
             $this->exigirSinLoteEnCurso($pedidoId);
 
             $anterior = $pedido->estado;
@@ -371,6 +379,18 @@ class PedidosService
     public function enManosDelErp(Pedido $pedido): bool
     {
         return in_array($pedido->estado, self::ESTADOS_DEL_ERP, true);
+    }
+
+    public function puedeAnularse(Pedido $pedido): bool
+    {
+        return in_array($pedido->estado, self::ESTADOS_ANULABLES, true);
+    }
+
+    private function exigirPuedeAnular(Pedido $pedido): void
+    {
+        if (! $this->puedeAnularse($pedido)) {
+            throw new PedidosException('Solo se puede anular un pedido que esté en picking o en packing.');
+        }
     }
 
     private function exigirFueraDelErp(Pedido $pedido): void

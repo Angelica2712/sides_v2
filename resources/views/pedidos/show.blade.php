@@ -65,7 +65,7 @@
                         @if ($puedeResetear)
                             <button type="button" @click="$refs.resetear.showModal()" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-amber-700 ring-1 ring-amber-300 hover:bg-amber-50">Resetear</button>
                         @endif
-                        @if ($puedeAnular && $pedido->estado !== 'ANULADO')
+                        @if ($puedeAnular)
                             <button type="button" @click="$refs.anular.showModal()" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-50">Anular pedido</button>
                         @endif
                     </div>
@@ -211,7 +211,7 @@
             </dialog>
         @endif
 
-        @if ($puedeAnular && $pedido->estado !== 'ANULADO')
+        @if ($puedeAnular)
             <dialog x-ref="anular" class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/60">
                 <form method="POST" action="{{ route('pedidos.anular', $pedido->id) }}" class="space-y-4 p-6">
                     @csrf
