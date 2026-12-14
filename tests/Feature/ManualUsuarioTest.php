@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\Concerns\TablasSides;
 use Tests\TestCase;
 
-/** El manual de usuario en PDF se descarga desde la entrada y desde el menú, sin ningún permiso. */
+/** El manual de usuario en PDF se descarga desde dentro de SIDES (menú lateral y menú del usuario), sin ningún permiso. */
 class ManualUsuarioTest extends TestCase
 {
     use TablasSides;
@@ -24,11 +24,9 @@ class ManualUsuarioTest extends TestCase
         $this->assertFileExists(public_path('manual/Manual_SIDES_v2.pdf'));
     }
 
-    public function test_la_entrada_ofrece_descargar_el_manual(): void
+    public function test_la_entrada_no_muestra_el_manual(): void
     {
-        $this->get('/login')->assertOk()
-            ->assertSee('Primera vez en SIDES')
-            ->assertSee('manual/Manual_SIDES_v2.pdf');
+        $this->get('/login')->assertOk()->assertDontSee('manual/Manual_SIDES_v2.pdf');
     }
 
     public function test_cualquier_usuario_ve_el_manual_en_el_menu(): void
