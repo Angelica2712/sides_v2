@@ -72,3 +72,29 @@ main {
     overflow-wrap: anywhere;
     cursor: pointer;
 }
+
+/* Scroll del menú lateral: barra fina y redondeada del color del menú, casi invisible hasta pasar
+   el mouse, y un desvanecido arriba y abajo que avisa que hay más opciones. */
+.menu-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-sidebar-icon) 25%, transparent) transparent;
+    scrollbar-gutter: stable;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+}
+.menu-scroll:hover {
+    scrollbar-color: color-mix(in srgb, var(--color-sidebar-icon) 55%, transparent) transparent;
+}
+/* Safari, que no conoce scrollbar-width ni scrollbar-color. */
+.menu-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.menu-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.menu-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-sidebar-icon) 25%, transparent);
+}
+.menu-scroll:hover::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-sidebar-icon) 55%, transparent);
+}

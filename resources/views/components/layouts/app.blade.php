@@ -84,7 +84,7 @@
                     </a>
                 </div>
 
-                <nav class="flex-1 overflow-y-auto py-3 px-2.5" aria-label="Menú principal">
+                <nav class="menu-scroll flex-1 overflow-y-auto py-3 ps-2.5 pe-1" aria-label="Menú principal">
                     @foreach ($seccionesMenu as $seccion => $itemsMenu)
                         <div class="space-y-1 {{ $loop->first ? '' : 'mt-4' }}">
                             @if ($seccion !== '')
