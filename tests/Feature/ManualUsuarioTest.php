@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\Concerns\TablasSides;
 use Tests\TestCase;
 
-/** El manual de usuario en PDF se descarga desde dentro de SIDES (menú lateral y menú del usuario), sin ningún permiso. */
+/** El manual de usuario en PDF se descarga desde dentro de SIDES (botón de la barra de arriba, junto al usuario), sin ningún permiso. */
 class ManualUsuarioTest extends TestCase
 {
     use TablasSides;
@@ -34,7 +34,7 @@ class ManualUsuarioTest extends TestCase
         $operario = $this->crearUsuario(['email' => 'op@example.com', 'codisb' => 'SIDES', 'activarPicking' => 1]);
 
         $this->actingAs($operario)->get('/home')->assertOk()
-            ->assertSee('Manual de usuario')
+            ->assertSee('Descargar el manual de usuario')
             ->assertSee('manual/Manual_SIDES_v2.pdf');
     }
 }

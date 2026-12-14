@@ -121,17 +121,6 @@
                     </a>
                 @endif
 
-                {{-- Para quien no sabe cómo se usa algo: el manual en PDF, para todos los usuarios. --}}
-                <a href="{{ asset('manual/Manual_SIDES_v2.pdf') }}" download="Manual_SIDES_v2.pdf" title="Descargar el manual de usuario"
-                   class="group shrink-0 mx-2.5 mt-2.5 flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-semibold text-sidebar-text transition-colors hover:bg-primary hover:text-on-primary">
-                    <span class="flex items-center justify-center size-9 rounded-md shrink-0 text-sidebar-icon group-hover:text-on-primary">
-                        <svg class="size-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
-                        </svg>
-                    </span>
-                    <span x-show="!sidebarCollapsed">Manual de usuario</span>
-                </a>
-
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0 p-2.5 border-t border-sidebar-border">
                     @csrf
                     <button type="submit" title="Cerrar sesión"
@@ -164,6 +153,25 @@
                             @endif
                         </div>
 
+                        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                        {{-- Manual de usuario en PDF, para todos: al lado del usuario, siempre a la vista. --}}
+                        <a href="{{ asset('manual/Manual_SIDES_v2.pdf') }}" download="Manual_SIDES_v2.pdf"
+                           title="Descargar el manual de usuario (PDF)" aria-label="Descargar el manual de usuario"
+                           class="group flex items-center gap-x-2.5 py-1.5 ps-1.5 pe-1.5 sm:pe-3.5 rounded-2xl bg-on-primary/10 border border-on-primary/25 transition-colors hover:bg-on-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary/60">
+                            <span class="relative flex items-center justify-center size-8 rounded-xl bg-white text-primary-ink shadow-sm transition-transform group-hover:-rotate-6">
+                                <svg class="size-[18px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 7v14" /><path d="M16 12h2" /><path d="M16 8h2" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /><path d="M6 12h2" /><path d="M6 8h2" />
+                                </svg>
+                                <span class="absolute -bottom-1 -end-1 flex items-center justify-center size-4 rounded-full bg-amber-400 text-slate-900 ring-2 ring-primary">
+                                    <svg class="size-2.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v12" /><path d="m6 12 6 6 6-6" /></svg>
+                                </span>
+                            </span>
+                            <span class="hidden sm:flex flex-col leading-tight">
+                                <span class="text-xs font-bold">Manual</span>
+                                <span class="text-[11px] text-on-primary/80">Descargar PDF</span>
+                            </span>
+                        </a>
+
                         {{-- Recuadro del usuario: al tocarlo abre el menú con Cerrar sesión. --}}
                         <div x-data="{ abierto: false }" class="relative shrink-0" @click.outside="abierto = false" @keydown.escape="abierto = false">
                             <button type="button" @click="abierto = !abierto" aria-haspopup="menu" :aria-expanded="abierto" aria-label="Menú de usuario"
@@ -185,11 +193,6 @@
                                     <p class="truncate text-xs font-bold text-slate-800">{{ $usuario->name }}</p>
                                     <p class="truncate text-[11px] text-slate-500">{{ $usuario->email }}</p>
                                 </div>
-                                <a href="{{ asset('manual/Manual_SIDES_v2.pdf') }}" download="Manual_SIDES_v2.pdf" role="menuitem"
-                                   class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-start text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">
-                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
-                                    Manual de usuario
-                                </a>
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
                                     <button type="submit" role="menuitem"
@@ -199,6 +202,7 @@
                                     </button>
                                 </form>
                             </div>
+                        </div>
                         </div>
                     </div>
                 </header>
