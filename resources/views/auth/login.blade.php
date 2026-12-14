@@ -150,6 +150,19 @@
                         </button>
                     </form>
 
+                    {{-- Para quien entra por primera vez y no sabe cómo se usa SIDES. --}}
+                    <a href="{{ asset('manual/Manual_SIDES_v2.pdf') }}" download="Manual_SIDES_v2.pdf"
+                       class="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-start transition hover:border-primary hover:bg-white">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-ink">
+                            <svg class="size-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>
+                        </span>
+                        <span class="flex-1 leading-tight">
+                            <span class="block text-sm font-bold text-slate-800">¿Primera vez en SIDES?</span>
+                            <span class="block text-xs text-slate-500">Descarga el manual de usuario (PDF)</span>
+                        </span>
+                        <svg class="size-4 shrink-0 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /><path d="m7 10 5 5 5-5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>
+                    </a>
+
                     @if ($logoDrogueria)
                         <p class="mt-6 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400">
                             <img src="{{ asset('img/logo-sides.png') }}" alt="" class="size-6 rounded-full">
