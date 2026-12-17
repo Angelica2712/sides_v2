@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\TablasSides;
 use Tests\TestCase;
 
-/** El permiso «Administración» (activarAdmin): Administración solo de la propia droguería. */
+/** El permiso «Administración» (activarAdmin): ve y cambia en Administración solo su propia droguería. */
 class AdministracionDrogueriaTest extends TestCase
 {
     use TablasSides;
@@ -35,7 +35,8 @@ class AdministracionDrogueriaTest extends TestCase
             ->assertSee('Tu droguería')->assertSee('Droguería Uno')
             ->assertDontSee('Droguería Dos')->assertDontSee('Nueva droguería')->assertDontSee('Auditoría');
         $this->get('/admin/droguerias/UNO')->assertOk()
-            ->assertSee('los cambia FULLTECH360')->assertDontSee('Guardar cambios')->assertDontSee('Crear encargado');
+            ->assertSee('Guardar cambios')->assertDontSee('Crear encargado')
+            ->assertDontSee('<fieldset disabled', false);
         $this->get('/admin/droguerias/UNO/almacen')->assertOk();
         $this->get('/admin/droguerias/UNO/webhooks')->assertOk();
 
@@ -54,16 +55,28 @@ class AdministracionDrogueriaTest extends TestCase
         $this->get('/home')->assertDontSee('Administración');
     }
 
-    public function test_no_cambia_modulos_datos_ni_logo_ni_crea_droguerias(): void
+    public function test_cambia_datos_modulos_y_etiquetas_de_su_drogueria(): void
+    {
+        $this->actingAs($this->encargado)->put('/admin/droguerias/UNO', [
+            'nombre' => 'Uno Renovada', 'rif' => 'J-1', 'modulos' => ['etiquetas'],
+            'formatoPersEtiq' => 'rptetiqueta15x10', 'etiquetaOrientacion' => 'vertical',
+        ])->assertRedirect(route('admin.index'));
+
+        $uno = \App\Models\Sides\SidesCfg::query()->find('UNO');
+        $this->assertSame(['Uno Renovada', 'J-1', 'rptetiqueta15x10', 'vertical'], [$uno->nombre, $uno->rif, $uno->formatoPersEtiq, $uno->etiquetaOrientacion]);
+        $this->assertTrue((bool) \App\Models\Sides\SidesModuloSucursal::query()->where(['codisb' => 'UNO', 'modulo' => 'etiquetas'])->value('activo'));
+    }
+
+    public function test_no_cambia_otra_drogueria_ni_crea_droguerias_ni_encargados(): void
     {
         $this->actingAs($this->encargado);
 
-        $this->put('/admin/droguerias/UNO', ['nombre' => 'Otro nombre', 'modulos' => ['batch']])->assertForbidden();
+        $this->put('/admin/droguerias/DOS', ['nombre' => 'Otro nombre', 'modulos' => ['batch']])->assertNotFound();
         $this->post('/admin/droguerias', ['codisb' => 'TRES', 'nombre' => 'Tres'])->assertForbidden();
         $this->get('/admin/droguerias/nueva')->assertForbidden();
         $this->post('/admin/droguerias/UNO/encargado', ['name' => 'X', 'email' => 'x@uno.test'])->assertForbidden();
 
-        $this->assertDatabaseHas('sides_cfg', ['codisb' => 'UNO', 'nombre' => 'Droguería Uno']);
+        $this->assertDatabaseHas('sides_cfg', ['codisb' => 'DOS', 'nombre' => 'Droguería Dos']);
         $this->assertDatabaseMissing('sides_cfg', ['codisb' => 'TRES']);
     }
 

@@ -49,7 +49,7 @@ class ConfiguracionTest extends TestCase
         $this->actingAs($this->usuario)->get('/configuracion')->assertOk()
             ->assertSee('Parámetros de la sucursal 505094939')
             ->assertSee('DROGUERIA ACTIVA,C.A')
-            ->assertSee('pídelo a FULLTECH360')
+            ->assertSee('Se cambian, igual que el logo, en Administración')
             ->assertDontSee('name="nombre"', false)
             ->assertSee('value="viejaclave"', false)
             ->assertSeeInOrder(['Módulos', 'Packing', 'activo', 'Batch Picking', 'activo', 'Etiquetas', 'apagado']);
@@ -63,7 +63,7 @@ class ConfiguracionTest extends TestCase
 
         $cfg = SidesCfg::query()->find('505094939');
         $this->assertSame([24, 'UBICACION', 'nueva1'], [(int) $cfg->TamLetraMonitor, $cfg->ordenPedSides, $cfg->claveValPicking]);
-        // Nombre, RIF y demás datos de la droguería solo los cambia FULLTECH360 en Administración.
+        // Nombre, RIF y demás datos de la droguería se cambian en Administración, no aquí.
         $this->assertSame(['DROGUERIA ACTIVA,C.A', null, null], [$cfg->nombre, $cfg->rif, $cfg->localidad]);
         // Casillas ausentes = apagadas.
         $this->assertSame([1, 1, 0, 0, 1, 0], array_map('intval', [

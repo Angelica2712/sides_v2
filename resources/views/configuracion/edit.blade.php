@@ -57,12 +57,12 @@
                 </div>
             @endif
 
-            {{-- Nombre, RIF y logo los define FULLTECH360 en Administración: aquí solo se ven. --}}
+            {{-- Nombre, RIF y logo se cambian en Administración: aquí solo se ven. --}}
             <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h3 class="text-lg font-extrabold text-slate-900">Datos de la droguería</h3>
-                        <p class="text-sm text-slate-500">Salen en las etiquetas, el ticket y las guías. Para cambiarlos o cambiar el logo, pídelo a FULLTECH360.</p>
+                        <p class="text-sm text-slate-500">Salen en las etiquetas, el ticket y las guías. Se cambian, igual que el logo, en Administración (FULLTECH360 o quien tenga ese permiso).</p>
                     </div>
                     @if ($cfg->logo)
                         <img src="{{ $cfg->urlLogo() }}" alt="Logo de {{ $cfg->nombre }}" class="{{ $cfg->logoCircular() ? 'size-16 rounded-full object-cover' : 'h-16 max-w-40 rounded-lg object-contain p-1' }} bg-white ring-1 ring-slate-200">
@@ -144,7 +144,7 @@
                            class="mt-0.5 size-5 rounded border-slate-300 text-primary-ink focus:ring-primary">
                     <span>
                         <span class="block font-bold text-slate-900">Usar el módulo Etiquetas</span>
-                        <span class="block text-sm text-slate-500">Agrega Etiquetas al menú para imprimir las etiquetas de los bultos. El tamaño de la etiqueta y sus opciones los ajusta FULLTECH360.</span>
+                        <span class="block text-sm text-slate-500">Agrega Etiquetas al menú para imprimir las etiquetas de los bultos. El tamaño, la orientación y las opciones de la etiqueta se ajustan en Administración.</span>
                     </span>
                 </label>
             </section>

@@ -21,8 +21,9 @@ use Illuminate\View\View;
  * droguería no cambia su nombre, RIF ni logo desde Configuración.
  *
  * FULLTECH360 (esAdmin) ve y cambia todas. Quien tiene el permiso «Administración» (activarAdmin)
- * ve solo su droguería (middleware drogueria.propia): cambia contraseñas de sus usuarios, el
- * almacén y los webhooks, y ve sus módulos, datos y logo sin poder cambiarlos (soloFulltech).
+ * ve y cambia solo su droguería (middleware drogueria.propia): sus datos, logo, módulos y
+ * etiquetas, las contraseñas de sus usuarios, el almacén y los webhooks. Crear droguerías y
+ * su encargado sigue siendo solo de FULLTECH360 (soloFulltech).
  */
 class AdminController extends Controller
 {
@@ -81,6 +82,7 @@ class AdminController extends Controller
 
         return view('admin.form', [
             'esFulltech' => (bool) $request->user()->esAdmin,
+            'puedeEditar' => $request->user()->administraDrogueria($drogueria->codisb),
             'drogueria' => $drogueria,
             'activos' => $drogueria->modulosEncendidos(),
             'usuarios' => SidesUsers::query()->deLaDrogueria()->where('codisb', $codisb)->orderByDesc('activarUsuario')->orderBy('name')->get(),
@@ -89,8 +91,8 @@ class AdminController extends Controller
 
     public function update(Request $request, string $codisb): RedirectResponse
     {
-        $this->soloFulltech($request);
         $drogueria = SidesCfg::query()->findOrFail($codisb);
+        abort_unless($request->user()->administraDrogueria($drogueria->codisb), 403);
         $datos = $request->validate($this->reglas(), $this->mensajes(), $this->atributos());
 
         $drogueria->fill([...$this->datos($datos), 'logoForma' => $datos['logoForma'] ?? ($drogueria->logoForma ?: 'cuadro'), 'logoTamano' => $datos['logoTamano'] ?? $drogueria->tamanoLogo()]);
@@ -156,12 +158,11 @@ class AdminController extends Controller
     }
 
     /**
-     * Crear droguerías, cambiar sus datos, logo y módulos, y crear el encargado es solo de
-     * FULLTECH360; quien tiene el permiso «Administración» lo ve sin poder cambiarlo.
+     * Crear droguerías y su encargado es solo de FULLTECH360.
      */
     private function soloFulltech(Request $request): void
     {
-        abort_unless($request->user()->esAdmin, 403, 'Los módulos, los datos y el logo de la droguería los cambia solo FULLTECH360.');
+        abort_unless($request->user()->esAdmin, 403, 'Crear droguerías y su encargado lo hace solo FULLTECH360.');
     }
 
     /** Contraseña escrita a mano: opcional, mismo mínimo que en Usuarios. */

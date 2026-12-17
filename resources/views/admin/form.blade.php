@@ -1,7 +1,8 @@
 @php
     $nueva = ! $drogueria->exists;
-    // Con el permiso «Administración» (no FULLTECH360): datos, logo y módulos solo se ven.
+    // Con el permiso «Administración» (no FULLTECH360): cambia su droguería, pero no crea droguerías ni encargados.
     $esFulltech ??= true;
+    $puedeEditar ??= $esFulltech;
     $campo = 'mt-1.5 block w-full rounded-xl border-slate-300 px-3.5 py-2.5 shadow-sm focus:border-primary focus:ring-primary disabled:bg-slate-100 disabled:text-slate-600';
     $activos = old('modulos', $activos);
     $aModulo = fn ($clave) => ['clave' => $clave, 'nombre' => \App\Support\MenuSides::MODULOS[$clave][0], 'descripcion' => \App\Support\MenuSides::MODULOS[$clave][3]];
@@ -127,14 +128,8 @@
             @csrf
             @unless ($nueva) @method('PUT') @endunless
 
-            @unless ($esFulltech)
-                <p class="rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200">
-                    Los datos, el logo y los módulos de la droguería los cambia FULLTECH360. Si necesitas un cambio, pídeselo a soporte.
-                </p>
-            @endunless
-
-            {{-- Sin ser FULLTECH360 todo se ve pero no se puede cambiar (el servidor tampoco lo acepta). --}}
-            <fieldset @disabled(! $esFulltech) class="contents">
+            {{-- FULLTECH360 o quien tiene el permiso «Administración» de esta droguería la cambian. --}}
+            <fieldset @disabled(! $puedeEditar) class="contents">
             @if ($errors->any())
                 <div role="alert" class="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-200">
                     @foreach ($errors->all() as $error)
@@ -199,7 +194,7 @@
                             <span x-show="!vista || quitar" class="text-center text-xs text-slate-400">Sin logo: se usa el de SIDES</span>
                         </div>
                         <div class="min-w-0 space-y-2 text-sm">
-                            @if ($esFulltech)
+                            @if ($puedeEditar)
                             <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" @change="elegir($event)"
                                    class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-primary-soft file:px-4 file:py-2 file:font-bold file:text-primary-ink hover:file:bg-primary hover:file:text-white">
                             <p class="text-xs text-slate-500">PNG, JPG o WEBP de hasta 2 MB. Mejor horizontal y con fondo blanco o transparente: las etiquetas se imprimen en blanco y negro.</p>
@@ -357,7 +352,7 @@
             </section>
             </fieldset>
 
-            @if ($esFulltech)
+            @if ($puedeEditar)
                 <div class="flex justify-end gap-2">
                     <a href="{{ route('admin.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</a>
                     <button type="submit" class="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-dark">{{ $nueva ? 'Crear droguería' : 'Guardar cambios' }}</button>

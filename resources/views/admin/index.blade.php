@@ -12,7 +12,7 @@
                     <p class="text-sm text-slate-500">Todas usan el mismo SIDES. Aquí decides qué módulos tiene cada una.</p>
                 @else
                     <h2 class="text-xl font-extrabold text-slate-900">Tu droguería</h2>
-                    <p class="text-sm text-slate-500">Los usuarios, el almacén y los webhooks de tu droguería. Los módulos, los datos y el logo los cambia FULLTECH360.</p>
+                    <p class="text-sm text-slate-500">Los datos, el logo, los módulos, las etiquetas, los usuarios, el almacén y los webhooks de tu droguería.</p>
                 @endif
             </div>
             @if ($esFulltech)
@@ -49,7 +49,7 @@
                             <a href="{{ route('admin.almacen.ver', $drogueria->codisb) }}" class="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Ver en 3D</a>
                             <a href="{{ route('admin.almacen.edit', $drogueria->codisb) }}" class="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Almacén</a>
                             <a href="{{ route('admin.webhooks.index', $drogueria->codisb) }}" class="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Webhooks</a>
-                            <a href="{{ route('admin.edit', $drogueria->codisb) }}" class="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{{ $esFulltech ? 'Configurar' : 'Usuarios y datos' }}</a>
+                            <a href="{{ route('admin.edit', $drogueria->codisb) }}" class="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Configurar</a>
                         </div>
                     </div>
 
