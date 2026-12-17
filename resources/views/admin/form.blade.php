@@ -308,8 +308,23 @@
                                                 </div>
                                             @endforeach
                                         </div>
-                                        <p class="mt-1 text-xs text-slate-500">La medida del papel tal como sale de la impresora, de {{ \App\Support\FormatosEtiqueta::MIN_MM }} a {{ \App\Support\FormatosEtiqueta::MAX_MM }} mm. El contenido se ajusta solo al tamaño.</p>
+                                        <p class="mt-1 text-xs text-slate-500">La medida del papel, de {{ \App\Support\FormatosEtiqueta::MIN_MM }} a {{ \App\Support\FormatosEtiqueta::MAX_MM }} mm. El contenido se ajusta solo al tamaño.</p>
                                     </div>
+                                </div>
+                                <div>
+                                    <span class="font-semibold text-slate-800">Orientación de la etiqueta</span>
+                                    <div class="mt-1 flex flex-wrap gap-2">
+                                        @foreach (\App\Support\FormatosEtiqueta::ORIENTACIONES as $valorOrientacion => $nombreOrientacion)
+                                            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+                                                <input type="radio" name="etiquetaOrientacion" value="{{ $valorOrientacion }}"
+                                                       @checked(old('etiquetaOrientacion', \App\Support\FormatosEtiqueta::de($drogueria)['orientacion']) === $valorOrientacion)
+                                                       class="size-4 border-slate-300 text-primary-ink focus:ring-primary">
+                                                <span class="inline-block border-2 border-slate-500 {{ $valorOrientacion === 'vertical' ? 'h-5 w-3.5' : 'h-3.5 w-5' }}" aria-hidden="true"></span>
+                                                <span class="text-slate-700">{{ $nombreOrientacion }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <p class="mt-1 text-xs text-slate-500">Cómo sale la etiqueta de la impresora: horizontal deja el lado largo de ancho; vertical, de alto. El diseño se reacomoda solo.</p>
                                 </div>
                                 @foreach ([
                                     'activar_etiqueta_packing' => ['Imprimir las etiquetas al terminar Packing', 'Al enviar el pedido a facturar se abren sus etiquetas listas para imprimir.'],

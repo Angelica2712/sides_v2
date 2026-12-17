@@ -2,7 +2,7 @@
     use App\Services\Etiquetas\EtiquetasService;
     use App\Support\CodigosImpresion;
 
-    ['ancho' => $ancho, 'alto' => $alto, 'nombre' => $nombreFormato, 'escala' => $escala] = $formato;
+    ['ancho' => $ancho, 'alto' => $alto, 'nombre' => $nombreFormato, 'escala' => $escala, 'orientacion' => $orientacion] = $formato;
     $drogueria = $cfg?->nombre ?: 'SIDES';
     $logo = $cfg?->urlLogo();
     $qr = CodigosImpresion::qr((string) $pedido->codcli);
@@ -34,11 +34,18 @@
         .pedido { display: block; font-size: calc(9mm * var(--k)); font-weight: 900; line-height: 1; }
         .barras { min-width: 0; text-align: center; font-size: calc(2.8mm * var(--k)); font-weight: 700; }
         .barras svg { display: block; width: 100%; height: calc(11mm * var(--k)); }
+        /* Vertical: sobra alto y falta ancho, así que el número de pedido va encima del código de barras. */
+        .vertical .pie { grid-template-columns: 1fr; gap: calc(1.5mm * var(--k)); }
+        .vertical .pedido { font-size: calc(11mm * var(--k)); }
+        .vertical .barras svg { height: calc(16mm * var(--k)); }
+        .vertical .nombre, .vertical .entrega, .vertical .juntos { -webkit-line-clamp: 4; }
+        .vertical .nombre { font-size: calc(6.5mm * var(--k)); }
+        .vertical .entrega { font-size: calc(3.4mm * var(--k)); }
     </x-slot:estilos>
 
     @for ($bulto = 1; $bulto <= $bultos; $bulto++)
         @php $codigo = EtiquetasService::codigo((int) $pedido->id, $bulto); @endphp
-        <article class="hoja etiqueta">
+        <article class="hoja etiqueta {{ $orientacion }}">
             <header class="cabecera">
                 <div class="marca">
                     @if ($logo)

@@ -200,6 +200,24 @@ class EtiquetasTest extends TestCase
         $this->get('/etiquetas/500/imprimir')->assertSee('size: 130mm 80mm', false);
     }
 
+    public function test_etiqueta_vertical_gira_el_papel(): void
+    {
+        $this->pedidoEmpacado(500);
+        $this->crearRenglon(500, 1, ['cantdesp' => 2]);
+        $this->actingAs($this->usuario);
+
+        SidesCfg::query()->whereKey('505094939')->update(['formatoPersEtiq' => 'rptetiqueta15x10', 'etiquetaOrientacion' => 'vertical']);
+        $this->get('/etiquetas/500/imprimir')->assertSee('size: 100mm 150mm', false)->assertSee('hoja etiqueta vertical', false)->assertSee('de 15 × 10 cm vertical');
+
+        // Una a medida guardada parada sale acostada si se pide horizontal.
+        SidesCfg::query()->whereKey('505094939')->update(['formatoPersEtiq' => 'personalizado', 'etiquetaAncho' => 75, 'etiquetaAlto' => 120, 'etiquetaOrientacion' => 'horizontal']);
+        $this->get('/etiquetas/500/imprimir')->assertSee('size: 120mm 75mm', false)->assertSee('hoja etiqueta horizontal', false);
+
+        // Sin orientación guardada se respetan las medidas tal como están.
+        SidesCfg::query()->whereKey('505094939')->update(['etiquetaOrientacion' => null]);
+        $this->get('/etiquetas/500/imprimir')->assertSee('size: 75mm 120mm', false);
+    }
+
     public function test_sin_el_modulo_activo_no_hay_etiquetas(): void
     {
         SidesModuloSucursal::query()->where('modulo', 'etiquetas')->update(['activo' => 0]);

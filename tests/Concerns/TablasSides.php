@@ -76,6 +76,7 @@ trait TablasSides
             $table->string('formatoPersEtiq', 50)->nullable();
             $table->unsignedSmallInteger('etiquetaAncho')->nullable();
             $table->unsignedSmallInteger('etiquetaAlto')->nullable();
+            $table->string('etiquetaOrientacion', 10)->nullable();
             $table->unsignedSmallInteger('ticketAncho')->nullable();
             $table->integer('activarImpTicket')->default(0);
             $table->integer('activar_etiqueta_packing')->default(0);

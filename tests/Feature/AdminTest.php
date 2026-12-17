@@ -100,6 +100,17 @@ class AdminTest extends TestCase
         $this->assertSame(['rptetiqueta15x10', null, null, null], [$drogueria->formatoPersEtiq, $drogueria->etiquetaAncho, $drogueria->etiquetaAlto, $drogueria->ticketAncho]);
     }
 
+    public function test_orientacion_de_la_etiqueta(): void
+    {
+        $this->actingAs($this->admin)->put('/admin/droguerias/SIDES', ['nombre' => 'SIDES', 'modulos' => ['etiquetas'], 'etiquetaOrientacion' => 'vertical'])
+            ->assertRedirect(route('admin.index'));
+        $this->assertSame('vertical', SidesCfg::query()->find('SIDES')->etiquetaOrientacion);
+        $this->assertMatchesRegularExpression('/value="vertical"\s+checked/', $this->get('/admin/droguerias/SIDES')->getContent());
+
+        $this->put('/admin/droguerias/SIDES', ['nombre' => 'SIDES', 'modulos' => ['etiquetas'], 'etiquetaOrientacion' => 'diagonal'])
+            ->assertSessionHasErrors(['etiquetaOrientacion' => 'Elige si la etiqueta va horizontal o vertical.']);
+    }
+
     public function test_apagar_batch_picking_lo_quita_del_menu_de_la_drogueria(): void
     {
         $operario = $this->crearUsuario(['email' => 'op@example.com', 'codisb' => 'SIDES', 'activarPicking' => 1]);

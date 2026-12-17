@@ -206,6 +206,7 @@ class AdminController extends Controller
             'formatoPersEtiq' => ['nullable', Rule::in([...array_keys(FormatosEtiqueta::FORMATOS), FormatosEtiqueta::PERSONALIZADO])],
             'etiquetaAncho' => ['required_if:formatoPersEtiq,'.FormatosEtiqueta::PERSONALIZADO, 'nullable', 'integer', 'between:'.FormatosEtiqueta::MIN_MM.','.FormatosEtiqueta::MAX_MM],
             'etiquetaAlto' => ['required_if:formatoPersEtiq,'.FormatosEtiqueta::PERSONALIZADO, 'nullable', 'integer', 'between:'.FormatosEtiqueta::MIN_MM.','.FormatosEtiqueta::MAX_MM],
+            'etiquetaOrientacion' => ['nullable', Rule::in(array_keys(FormatosEtiqueta::ORIENTACIONES))],
             'ticketAncho' => ['nullable', 'integer', 'between:'.FormatosEtiqueta::TICKET_MIN.','.FormatosEtiqueta::TICKET_MAX],
         ];
     }
@@ -222,6 +223,7 @@ class AdminController extends Controller
             'etiquetaAlto.required_if' => 'Escribe el alto de la etiqueta en milímetros.',
             'etiquetaAncho.*' => 'El ancho de la etiqueta debe ser un número entero entre '.FormatosEtiqueta::MIN_MM.' y '.FormatosEtiqueta::MAX_MM.' mm.',
             'etiquetaAlto.*' => 'El alto de la etiqueta debe ser un número entero entre '.FormatosEtiqueta::MIN_MM.' y '.FormatosEtiqueta::MAX_MM.' mm.',
+            'etiquetaOrientacion.in' => 'Elige si la etiqueta va horizontal o vertical.',
             'ticketAncho.*' => 'El ancho del ticket debe ser un número entero entre '.FormatosEtiqueta::TICKET_MIN.' y '.FormatosEtiqueta::TICKET_MAX.' mm.',
             'logoForma.in' => 'Elige si el logo va en cuadro o en círculo.',
             'logoTamano.in' => 'Elige el tamaño del logo: pequeño, mediano o grande.',
@@ -242,7 +244,7 @@ class AdminController extends Controller
         return collect(self::DATOS)->mapWithKeys(fn (string $campo) => [$campo => $validados[$campo] ?? null])->all();
     }
 
-    /** @return array{activarPacking: bool, procAlcabalaPicking: bool, formatoPersEtiq: ?string, etiquetaAncho: ?int, etiquetaAlto: ?int, ticketAncho: ?int, activarImpTicket: bool, activar_etiqueta_packing: bool, mostrarEntrega: bool} */
+    /** @return array{activarPacking: bool, procAlcabalaPicking: bool, formatoPersEtiq: ?string, etiquetaAncho: ?int, etiquetaAlto: ?int, etiquetaOrientacion: ?string, ticketAncho: ?int, activarImpTicket: bool, activar_etiqueta_packing: bool, mostrarEntrega: bool} */
     private function opciones(Request $request): array
     {
         return [
@@ -251,6 +253,7 @@ class AdminController extends Controller
             'formatoPersEtiq' => $request->input('formatoPersEtiq'),
             'etiquetaAncho' => $request->filled('etiquetaAncho') ? $request->integer('etiquetaAncho') : null,
             'etiquetaAlto' => $request->filled('etiquetaAlto') ? $request->integer('etiquetaAlto') : null,
+            'etiquetaOrientacion' => $request->input('etiquetaOrientacion'),
             'ticketAncho' => $request->filled('ticketAncho') ? $request->integer('ticketAncho') : null,
             'activarImpTicket' => $request->boolean('activarImpTicket'),
             'activar_etiqueta_packing' => $request->boolean('activar_etiqueta_packing'),

@@ -17,7 +17,7 @@ class ModulosDrogueria
 {
     /**
      * @param  list<string>  $activos  claves de MenuSides::CONTROLABLES que quedan encendidas
-     * @param  array{activarPacking: bool, procAlcabalaPicking: bool, formatoPersEtiq?: ?string, etiquetaAncho?: ?int, etiquetaAlto?: ?int, ticketAncho?: ?int, activarImpTicket?: bool, activar_etiqueta_packing?: bool, mostrarEntrega?: bool}  $opciones
+     * @param  array{activarPacking: bool, procAlcabalaPicking: bool, formatoPersEtiq?: ?string, etiquetaAncho?: ?int, etiquetaAlto?: ?int, etiquetaOrientacion?: ?string, ticketAncho?: ?int, activarImpTicket?: bool, activar_etiqueta_packing?: bool, mostrarEntrega?: bool}  $opciones
      */
     public function guardar(SidesCfg $cfg, array $activos, array $opciones, SidesUsers $admin): void
     {
@@ -43,6 +43,9 @@ class ModulosDrogueria
                 // Las medidas en mm solo valen con el formato a medida; el ticket sin ancho usa el de siempre.
                 'etiquetaAncho' => $aMedida ? ($opciones['etiquetaAncho'] ?? $cfg->etiquetaAncho) : null,
                 'etiquetaAlto' => $aMedida ? ($opciones['etiquetaAlto'] ?? $cfg->etiquetaAlto) : null,
+                'etiquetaOrientacion' => array_key_exists('etiquetaOrientacion', $opciones)
+                    ? FormatosEtiqueta::orientacion($opciones['etiquetaOrientacion'])
+                    : $cfg->etiquetaOrientacion,
                 'ticketAncho' => array_key_exists('ticketAncho', $opciones) ? $opciones['ticketAncho'] : $cfg->ticketAncho,
                 'activar_etiqueta_packing' => $etiquetasActivo && ($opciones['activar_etiqueta_packing'] ?? false) ? 1 : 0,
                 'activarImpTicket' => ($opciones['activarImpTicket'] ?? false) ? 1 : 0,

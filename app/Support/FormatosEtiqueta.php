@@ -23,6 +23,12 @@ class FormatosEtiqueta
 
     public const PERSONALIZADO = 'personalizado';
 
+    /** valor de sides_cfg.etiquetaOrientacion => nombre. Sin valor, las medidas tal como están guardadas. */
+    public const ORIENTACIONES = [
+        'horizontal' => 'Horizontal (acostada)',
+        'vertical' => 'Vertical (parada)',
+    ];
+
     /** Límites de una etiqueta a medida, en mm (ancho y alto). */
     public const MIN_MM = 25;
     public const MAX_MM = 300;
@@ -47,7 +53,9 @@ class FormatosEtiqueta
     /**
      * Formato de la etiqueta de una droguería. Un personalizado sin medidas válidas cae al de por defecto.
      *
-     * @return array{clave: string, nombre: string, ancho: int, alto: int, escala: float}
+     * La orientación gira el papel: horizontal deja el lado largo de ancho y vertical de alto.
+     *
+     * @return array{clave: string, nombre: string, ancho: int, alto: int, orientacion: string, escala: float}
      */
     public static function de(?SidesCfg $cfg): array
     {
@@ -62,7 +70,26 @@ class FormatosEtiqueta
             [$nombre, $ancho, $alto] = self::FORMATOS[$clave];
         }
 
-        return ['clave' => $clave, 'nombre' => $nombre, 'ancho' => $ancho, 'alto' => $alto, 'escala' => self::escala($ancho, $alto)];
+        $orientacion = self::orientacion($cfg?->etiquetaOrientacion) ?? ($alto > $ancho ? 'vertical' : 'horizontal');
+        if (($orientacion === 'vertical') !== ($alto > $ancho)) {
+            [$ancho, $alto] = [$alto, $ancho];
+        }
+        if ($orientacion === 'vertical') {
+            $nombre .= ' vertical';
+        }
+
+        return [
+            'clave' => $clave, 'nombre' => $nombre, 'ancho' => $ancho, 'alto' => $alto, 'orientacion' => $orientacion,
+            'escala' => $orientacion === 'vertical' ? self::escalaVertical($ancho, $alto) : self::escala($ancho, $alto),
+        ];
+    }
+
+    /** 'horizontal', 'vertical' o null si el valor no es ninguno de los dos. */
+    public static function orientacion(?string $valor): ?string
+    {
+        $valor = strtolower(trim((string) $valor));
+
+        return array_key_exists($valor, self::ORIENTACIONES) ? $valor : null;
     }
 
     public static function anchoTicket(?SidesCfg $cfg): int
@@ -80,6 +107,15 @@ class FormatosEtiqueta
     private static function escala(int $ancho, int $alto): float
     {
         return round(min($alto / 80, $ancho / 108), 3);
+    }
+
+    /**
+     * En vertical el diseño se apila (el número de pedido encima del código de barras): necesita
+     * unos 85 mm de ancho y 100 mm de alto por unidad de escala.
+     */
+    private static function escalaVertical(int $ancho, int $alto): float
+    {
+        return round(min($alto / 100, $ancho / 85), 3);
     }
 
     private static function medidaValida(int $mm): bool
