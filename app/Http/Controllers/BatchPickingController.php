@@ -146,6 +146,7 @@ class BatchPickingController extends Controller
             'pedidos' => $pedidos,
             'recipiente' => $pedidos->first()?->recipiente,
             'productos' => $this->batch->productos($lote, $usuario->cfg)->all(),
+            'voz' => (bool) $usuario->cfg?->pickingVoz,
         ]);
     }
 

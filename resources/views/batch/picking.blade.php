@@ -2,6 +2,7 @@
     $datos = [
         'productos' => $productos,
         'urls' => ['cantidad' => route('batch.cantidad', $lote->id)],
+        'voz' => $voz,
     ];
 @endphp
 
@@ -59,7 +60,35 @@
                 <button type="submit" class="rounded-2xl bg-slate-800 px-5 text-sm font-bold text-white hover:bg-slate-900">Buscar</button>
             </form>
             <x-lector-opciones />
+            <x-voz-opciones />
         </div>
+
+        {{-- Guía por voz: el producto escaneado se cuenta unidad por unidad. --}}
+        <section x-show="contando" x-cloak class="overflow-hidden rounded-2xl bg-white shadow-md ring-2 ring-primary" aria-label="Unidades escaneadas">
+            <div class="grid gap-3 p-5 sm:grid-cols-[1fr_auto]">
+                <div class="min-w-0">
+                    <p class="text-3xl font-black tracking-tight text-slate-900" x-text="(actual?.ubicacion || '').split('/').pop() || 'Sin ubicación'"></p>
+                    <p class="font-bold text-slate-900 [overflow-wrap:anywhere]" x-text="actual?.desprod"></p>
+                    <p class="text-xs text-slate-500" x-show="actual?.lote">Lote <span x-text="actual?.lote"></span></p>
+                </div>
+                <p class="text-right text-sm font-semibold text-slate-600" aria-live="polite">
+                    Escaneadas
+                    <span class="block text-4xl font-black tabular-nums text-slate-900"><span x-text="cantidad"></span>/<span x-text="actual?.requerido"></span></span>
+                </p>
+            </div>
+            <div class="space-y-3 border-t border-slate-100 bg-slate-50 p-5">
+                <p class="text-sm text-slate-600">Escanea cada unidad: al completarlas se guarda sola. Si falta mercancía, ajusta y guarda la cantidad que tienes.</p>
+                <div class="flex flex-wrap items-stretch gap-2">
+                    <button type="button" @click="sumar(-1)" aria-label="Restar una unidad" class="w-14 rounded-xl bg-white text-2xl font-black text-slate-700 ring-1 ring-slate-300 hover:bg-slate-100">−</button>
+                    <button type="button" @click="sumar(1)" aria-label="Sumar una unidad" class="w-14 rounded-xl bg-white text-2xl font-black text-slate-700 ring-1 ring-slate-300 hover:bg-slate-100">+</button>
+                    <button x-ref="guardarConteo" type="button" @click="guardarConteo()" :disabled="guardando"
+                            class="flex-1 rounded-xl bg-emerald-600 px-5 py-3 text-base font-bold text-white hover:bg-emerald-700 disabled:opacity-60 sm:flex-none">
+                        <span x-text="guardando ? 'Guardando…' : 'Guardar ' + cantidad"></span>
+                    </button>
+                    <button type="button" @click="cancelarConteo()" class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-200">Cancelar</button>
+                </div>
+            </div>
+        </section>
 
         <p x-show="mensaje" x-cloak aria-live="polite"
            :class="tipoMensaje === 'exito' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200'"

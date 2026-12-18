@@ -174,6 +174,24 @@ class PickingTest extends TestCase
         $this->assertSame(-1, (int) SidesPedrenOperacion::query()->where('id_pedido', 500)->where('item', 2)->value('cantdesp'));
     }
 
+    public function test_guia_por_voz_llega_a_la_pantalla_solo_si_la_drogueria_la_activa(): void
+    {
+        $this->tomado(500);
+
+        // Apagada (por defecto): sin voz ni conteo unidad por unidad.
+        $this->actingAs($this->operario)->get('/picking/500')->assertSee('voz\u0022:false', false);
+
+        SidesCfg::query()->whereKey('505094939')->update(['pickingVoz' => 1]);
+        $this->actingAs($this->operario->fresh())->get('/picking/500')
+            ->assertSee('voz\u0022:true', false)
+            ->assertSee('Guía por voz')
+            ->assertSee('Repetir');
+
+        // El conteo por unidad termina guardando la cantidad como siempre: el servidor no cambia.
+        $this->postJson('/picking/500/cantidad', ['item' => 2, 'cantidad' => 1, 'manual' => false])
+            ->assertOk()->assertJson(['cantdesp' => 1]);
+    }
+
     public function test_guardar_cantidad_valida_el_rango_y_la_clave_de_supervisor(): void
     {
         $this->tomado(500);

@@ -11,21 +11,30 @@
  *
  * Con el Almacén 3D activo, el mapa va dentro de la pantalla: a cada producto la cámara va a su
  * ubicación (naranja) y una flecha lleva a la del producto que sigue (morado).
+ *
+ * Con sides_cfg.pickingVoz (guía por voz) una voz dice la ubicación y cuántas unidades escanear;
+ * el despachador escanea unidad por unidad, la voz cuenta y al completar avisa que las unidades
+ * están listas, se guarda solo y anuncia el renglón siguiente. Si falta mercancía, ajusta la
+ * cantidad y guarda a mano como siempre.
  */
 import { crearVisor } from './almacen-3d';
 import { lector, sonido } from './lector';
 import { describir, todas } from './ubicacion';
+import { escaneadas, guiaVoz, indicacion, unidades } from './voz';
 
 const CLAVE_MAPA = 'sidesPickingMapa';
 
-export default function pickingPedido({ renglones, urls, requiereClave, ordenLibre = false }) {
+export default function pickingPedido({ renglones, urls, requiereClave, ordenLibre = false, voz = false }) {
     // Visor 3D del almacén (fuera del estado de Alpine: three.js no soporta sus proxies).
     let visor = null;
 
     return {
         ...lector(),
+        ...guiaVoz(voz),
         renglones,
         ordenLibre,
+        // Con la guía por voz se escanea unidad por unidad (aunque el despachador la silencie).
+        conteo: Boolean(voz),
         lectura: '',
         // Producto elegido fuera de orden (solo con ordenLibre); null = el primero pendiente.
         elegido: null,
@@ -36,6 +45,8 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
         mensaje: '',
         tipoMensaje: 'error',
         guardando: false,
+        // La voz ya dijo «unidades listas» del renglón que se está guardando.
+        listasDichas: false,
         mensajeAlmacen: '',
         planoAlmacen: null,
         cargandoMapa: false,
@@ -97,10 +108,46 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
 
         init() {
             this.iniciarLector();
-            this.$watch('actual?.item', () => this.mostrarEnMapa());
+            this.$watch('actual?.item', () => {
+                this.mostrarEnMapa();
+                this.anunciar();
+            });
             this.$watch('proximo?.item', () => this.mostrarEnMapa());
             this.$el.addEventListener('alpine:destroy', () => visor?.destruir());
             this.$nextTick(() => this.mostrarEnMapa());
+            this.anunciar();
+        },
+
+        /** Dice dónde está el producto en curso y cuántas unidades escanear. */
+        anunciar() {
+            if (this.actual) {
+                this.decir(indicacion(this.actual.ubicacion, this.actual.cantidad));
+            } else if (this.renglones.length) {
+                this.decir('Pedido completo. Ya puedes terminar el picking.');
+            }
+        },
+
+        /** Un escaneo más del producto que se está contando. */
+        contarUnidad() {
+            const total = this.actual.cantidad;
+            if (this.cantidad >= total) {
+                return this.avisar(`Ya escaneaste las ${total} unidades.`);
+            }
+            this.cantidad = (Number(this.cantidad) || 0) + 1;
+            sonido.exito();
+            this.decirConteo();
+        },
+
+        /** Dice cuántas lleva; al completar avisa que están listas y guarda. */
+        decirConteo() {
+            const total = this.actual.cantidad;
+            if (this.cantidad >= total) {
+                this.decir(`${escaneadas(this.cantidad, total)}. ${total === 1 ? 'Unidad lista' : 'Unidades listas'}.`, { interrumpir: true, repetible: false });
+                this.listasDichas = true;
+                this.guardar();
+                return;
+            }
+            this.decir(escaneadas(this.cantidad, total), { interrumpir: true, repetible: false });
         },
 
         normalizar(codigo) {
@@ -115,12 +162,19 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
                 return;
             }
             if (this.seleccionado) {
-                return this.avisar(`Primero confirma la cantidad de ${this.actual.desprod}.`);
+                if (this.conteo && !this.manual && this.normalizar(this.actual.barra) === codigo) {
+                    return this.contarUnidad();
+                }
+                return this.avisar(
+                    this.conteo && !this.manual
+                        ? `Ese no es ${this.actual.desprod}. Escanea sus unidades o guarda la cantidad.`
+                        : `Primero confirma la cantidad de ${this.actual.desprod}.`,
+                );
             }
 
             const coincidencias = this.renglones.filter((renglon) => this.normalizar(renglon.barra) === codigo);
             if (coincidencias.length === 0) {
-                return this.avisar(`El código ${codigo} no está en este pedido.`);
+                return this.avisar(`El código ${codigo} no está en este pedido.`, 'error', 'Ese código no está en este pedido.');
             }
 
             const pendiente = coincidencias.find((renglon) => renglon.cantdesp < 0);
@@ -130,7 +184,11 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
 
             if (pendiente.item !== this.actual.item) {
                 if (!this.ordenLibre) {
-                    return this.avisar(`Ese no es el siguiente producto. Busca primero ${this.actual.desprod} en ${this.actual.ubicacion}.`);
+                    return this.avisar(
+                        `Ese no es el siguiente producto. Busca primero ${this.actual.desprod} en ${this.actual.ubicacion}.`,
+                        'error',
+                        `Ese no es el siguiente producto. ${indicacion(this.actual.ubicacion, this.actual.cantidad)}`,
+                    );
                 }
                 this.elegido = pendiente.item;
             }
@@ -168,9 +226,15 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
         empezarConfirmacion(manual) {
             this.manual = manual;
             this.seleccionado = this.actual.item;
-            this.cantidad = this.actual.cantidad;
+            // Contando unidad por unidad, el escaneo que abrió la confirmación es la primera.
+            const contando = this.conteo && !manual;
+            this.cantidad = contando ? 1 : this.actual.cantidad;
+            this.listasDichas = false;
             this.mensaje = '';
             this.$nextTick(() => this.$refs.confirmar?.focus());
+            if (contando) {
+                this.decirConteo();
+            }
         },
 
         sumar(unidades) {
@@ -199,7 +263,11 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
                 renglon.cantdesp = data.cantdesp;
                 renglon.lotes = data.lotes ?? [];
                 const lotes = renglon.lotes.length ? ` Lote ${renglon.lotes.map((l) => renglon.lotes.length > 1 ? `${l.lote} (${l.cantidad})` : l.lote).join(', ')}.` : '';
-                this.avisar(`${renglon.desprod}: ${data.cantdesp} de ${renglon.cantidad}.${lotes}`, 'exito');
+                this.avisar(`${renglon.desprod}: ${data.cantdesp} de ${renglon.cantidad}.${lotes}`, 'exito', this.listasDichas
+                    ? null
+                    : (data.cantdesp === renglon.cantidad
+                        ? `${renglon.cantidad === 1 ? 'Unidad lista' : 'Unidades listas'}.`
+                        : `Guardadas ${data.cantdesp} de ${unidades(renglon.cantidad)}.`));
                 this.cancelar();
                 // Guardado el elegido, la pantalla vuelve al primero pendiente de la lista.
                 this.elegido = null;
@@ -294,10 +362,15 @@ export default function pickingPedido({ renglones, urls, requiereClave, ordenLib
             visor?.navegar(accion);
         },
 
-        avisar(texto, tipo = 'error') {
+        /** hablado: lo que dice la voz (por defecto el mismo texto en los errores; null = nada). */
+        avisar(texto, tipo = 'error', hablado = undefined) {
             this.mensaje = texto;
             this.tipoMensaje = tipo;
             tipo === 'exito' ? sonido.exito() : sonido.error();
+            const frase = hablado === undefined ? (tipo === 'error' ? texto : null) : hablado;
+            if (frase) {
+                this.decir(frase, { interrumpir: tipo === 'error', repetible: false });
+            }
         },
     };
 }

@@ -200,6 +200,22 @@ class BatchPickingTest extends TestCase
             ->assertJson(['mensaje' => "No tienes asignado el lote #{$lote}. Lo está trabajando Oscar."]);
     }
 
+    public function test_guia_por_voz_llega_al_picking_del_lote_si_la_drogueria_la_activa(): void
+    {
+        $lote = $this->loteIniciado();
+
+        $this->actingAs($this->operario)->get("/batch-picking/lotes/{$lote}/picking")
+            ->assertOk()
+            ->assertViewHas('voz', false)
+            ->assertSee('voz\u0022:false', false);
+
+        DB::table('sides_cfg')->update(['pickingVoz' => 1]);
+        $this->actingAs($this->operario->fresh())->get("/batch-picking/lotes/{$lote}/picking")
+            ->assertViewHas('voz', true)
+            ->assertSee('voz\u0022:true', false)
+            ->assertSee('Unidades escaneadas', false);
+    }
+
     public function test_terminar_exige_todo_marcado_y_cierra_cada_pedido(): void
     {
         $lote = $this->loteIniciado();

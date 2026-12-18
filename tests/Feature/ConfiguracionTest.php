@@ -85,6 +85,18 @@ class ConfiguracionTest extends TestCase
         $this->assertSame(0, (int) SidesCfg::query()->find('505094939')->pickingOrdenLibre);
     }
 
+    public function test_guia_por_voz_del_picking_se_guarda_como_casilla(): void
+    {
+        $this->actingAs($this->usuario)->get('/configuracion')->assertSee('Guía por voz');
+        $this->assertSame(0, (int) SidesCfg::query()->find('505094939')->pickingVoz);
+
+        $this->put('/configuracion', [...$this->formulario(), 'pickingVoz' => '1']);
+        $this->assertSame(1, (int) SidesCfg::query()->find('505094939')->pickingVoz);
+
+        $this->put('/configuracion', $this->formulario());
+        $this->assertSame(0, (int) SidesCfg::query()->find('505094939')->pickingVoz);
+    }
+
     public function test_no_toca_packing_ni_modulos_del_administrador(): void
     {
         $this->actingAs($this->usuario)->put('/configuracion', $this->formulario([

@@ -8,6 +8,7 @@
         ],
         'requiereClave' => (bool) $cfg?->activarValPicking,
         'ordenLibre' => (bool) $cfg?->pickingOrdenLibre,
+        'voz' => (bool) $cfg?->pickingVoz,
     ];
     $mostrarExistencia = (bool) $cfg?->mostrarExiRealPick;
     $mostrarDeposito = (bool) $cfg?->mostrarDepPiking;
@@ -77,6 +78,9 @@
                 Puedes escanear <span class="font-semibold">cualquier producto pendiente</span>, en el orden que te quede más cómodo.
             </p>
         </div>
+
+        {{-- Guía por voz: fuera del lector para poder repetir mientras se cuentan las unidades. --}}
+        <x-voz-opciones />
 
         <p x-show="mensaje" x-cloak aria-live="polite"
            :class="tipoMensaje === 'exito' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-rose-200'"
@@ -150,7 +154,7 @@
                 {{-- Confirmar cantidad --}}
                 <div class="border-t border-slate-100 bg-slate-50 p-5">
                     <div x-show="!seleccionado" class="flex flex-wrap items-center justify-between gap-3">
-                        <p class="text-sm text-slate-600">Escanea el producto para confirmar la cantidad.</p>
+                        <p class="text-sm text-slate-600" x-text="conteo ? 'Escanea cada unidad del producto: al completarlas se guarda solo.' : 'Escanea el producto para confirmar la cantidad.'">Escanea el producto para confirmar la cantidad.</p>
                         <button type="button" @click="seleccionar(true)" class="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-100">
                             Confirmar sin escanear
                         </button>
@@ -158,6 +162,10 @@
 
                     <form x-show="seleccionado" x-cloak @submit.prevent="guardar()" class="space-y-3">
                         <label for="cantidad" class="block text-sm font-bold text-slate-700">Cantidad que despachas</label>
+                        <p x-show="conteo && !manual" class="rounded-xl bg-primary-soft px-3 py-2 text-sm font-semibold text-primary-ink" aria-live="polite">
+                            Escaneadas <span class="text-lg font-black tabular-nums" x-text="cantidad"></span> de <span class="text-lg font-black tabular-nums" x-text="actual.cantidad"></span>.
+                            Sigue escaneando cada unidad; si falta mercancía, guarda la cantidad que tienes.
+                        </p>
                         <div class="flex flex-wrap items-stretch gap-2">
                             <button type="button" @click="sumar(-1)" aria-label="Restar una unidad" class="flex w-16 items-center justify-center rounded-xl bg-white text-3xl font-black text-slate-700 ring-1 ring-slate-300 hover:bg-slate-100">−</button>
                             <input x-ref="cantidad" x-model.number="cantidad" id="cantidad" type="number" min="0" :max="actual.cantidad" inputmode="numeric"

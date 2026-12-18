@@ -35,7 +35,7 @@ class ConfiguracionController extends Controller
 
     public const INTERRUPTORES = [
         'MostrarTituloMonitor', 'activarVerOperadorMonitor', 'mostrarObsMonitor', 'mostrarTranMonitor',
-        'activarValPicking', 'pickingOrdenLibre', 'mostrarExiRealPick', 'mostrarDepPiking',
+        'activarValPicking', 'pickingOrdenLibre', 'pickingVoz', 'mostrarExiRealPick', 'mostrarDepPiking',
         'activarValPacking', 'activar_separador_automatico',
         'pickingSiguienteParte',
     ];
